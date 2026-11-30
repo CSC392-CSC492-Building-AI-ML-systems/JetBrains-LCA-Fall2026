@@ -22,19 +22,27 @@ class _RAGMixin:
                 list(key), self.embedder, self.mode,
                 rrf_k=self.rrf_k, bm25_tokenizer=self.bm25_tokenizer)
         apis = self._retrievers[key].top_k(instruction, self.k)
-        selected = []
-        for api in apis:
-            if len(", ".join(selected + [api]).encode("utf-8")) <= self.evidence_budget_bytes:
-                selected.append(api)
+        selected = self._pack_apis(apis)
         self.last_retrieval = {
             "query": instruction, "candidate_count": len(key),
             "retrieved_apis": apis, "selected_apis": selected,
             "evidence_bytes": len(", ".join(selected).encode("utf-8")),
         }
+        selected = self._refine_apis(instruction, self._retrievers[key], selected)
         text = instruction
         if selected:
             text += "\n\nYou can find the following APIs from the library helpful:\n" + ", ".join(selected)
         return self.get_prompt(text)
+
+    def _pack_apis(self, apis):
+        selected = []
+        for api in apis:
+            if len(", ".join(selected + [api]).encode("utf-8")) <= self.evidence_budget_bytes:
+                selected.append(api)
+        return selected
+
+    def _refine_apis(self, instruction, retriever, selected):
+        return selected
 
     def name(self):
         tag = f"rag_v2_{self.mode}"
