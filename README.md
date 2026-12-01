@@ -6,20 +6,19 @@ This repository is the JetBrains Long Code Arena baselines plus our team's work:
 for some tasks, an agent to the baselines, then measured the change on the benchmarks' own test data under the paper's protocol.
 Each task folder is one team member's work; start with the task's own README.
 
-| task folder | what we added | main contributor (from the git history) |
-|---|---|---|
-| [`project_level_code_completion/`](project_level_code_completion/README.md) | BM25 retrieval over code chunks, a planner agent that edits the retrieved context, all experiments, a failure taxonomy | Adriana |
-| [`ci-builds-repair/`](ci-builds-repair/README.md) | long-context and agentic experiments for CI build repair | Faizaan |
-| [`library_based_code_generation/`](library_based_code_generation/) | RAG and long-context evaluation | Harleen (no longer in the group) |
-| [`module_summarization/`](module_summarization/) | module summarization experiments | Haifa |
-| [`bug_localization/`](bug_localization/) | retrieval and agent code for bug localization, results and comparison | Talha |
-| [`dashboard/`](dashboard/) | dashboard for launching and viewing runs | Haifa |
+| task folder | what we added | how to check it | main contributor (from the git history) |
+|---|---|---|---|
+| [`project_level_code_completion/`](project_level_code_completion/README.md) | BM25 retrieval over code chunks (RAG), a planner agent that edits the retrieved context, a failure taxonomy | 288 CPU-only unit tests, and every table and figure rebuilt from stored results without a GPU ([steps](project_level_code_completion/README.md#tests-and-reproducing-the-results)). Retrieval reaches 0.525 exact match on `medium_context` with CodeLlama-7B; the agent reaches 0.513 ([final table](project_level_code_completion/experiments/reports/final/final_experiment_table.md)) | Adriana |
+| [`bug_localization/`](bug_localization/README.md) | BM25 retrieval, a long-context study and an agent loop | 115 offline unit tests, no API key needed ([setup](bug_localization/README.md#-setup-tests--dataset)). The README holds the results table: RAG with a 65k budget ranks best (MAP 0.6510) | Talha |
+| [`ci-builds-repair/`](ci-builds-repair/README.md) | long-context, lean-RAG and agentic experiments for CI build repair | stored results and the four-approach comparison are in [`RESULTS.md`](ci-builds-repair/RESULTS.md); new inference runs need Apple Silicon (MLX), and the metrics are offline patch and syntax checks, not full CI Pass@1 | Faizaan |
+| [`module_summarization/`](module_summarization/README.md) | RAG and an agent for module summarization | [RAG guide](module_summarization/docs/RAG_IMPLEMENTATION.md), [evaluation protocol](module_summarization/docs/RAG_EVALUATION_PROTOCOL.md); generation and metrics need an OpenAI or Together.AI key | Haifa |
+| [`dashboard/`](dashboard/README.md) | a dashboard that launches and shows runs | quick start in its README | Haifa |
 
-To try the project-level code completion work (the largest part), follow the "Start here" table in
-[`project_level_code_completion/README.md`](project_level_code_completion/README.md): install with `poetry install`, clone the
-tree-sitter grammar, run the 288 CPU-only unit tests with `bash experiments/scripts/tools/run_tests.sh with-grammar`, and rebuild every
-table and figure of the report from the stored results without a GPU (commands in
-[`experiments/scripts/README.md`](project_level_code_completion/experiments/scripts/README.md)). Full runs need a GPU.
+`library_based_code_generation/` is not covered by this section; see its own [README](library_based_code_generation/README.md).
+
+What a full re-run needs: the project-level code completion runs need a GPU (CodeLlama-7B) and the agent runs call a language model
+(local, rented or hosted), and the other tasks need the API keys or hardware named in their READMEs. Everything that can be checked on
+a laptop is in the "how to check it" column.
 
 ## What is Long Code Arena? 
 
