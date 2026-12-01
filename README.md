@@ -10,7 +10,7 @@ Each task folder is one team member's work; start with the task's own README.
 |---|---|---|
 | [`project_level_code_completion/`](project_level_code_completion/README.md) | BM25 retrieval over code chunks, a planner agent that edits the retrieved context, all experiments, a failure taxonomy | Adriana |
 | [`ci-builds-repair/`](ci-builds-repair/README.md) | long-context and agentic experiments for CI build repair | Faizaan |
-| [`library_based_code_generation/`](library_based_code_generation/) | RAG and long-context evaluation | hunjanh1, harleenx |
+| [`library_based_code_generation/`](library_based_code_generation/) | RAG and long-context evaluation | Harleen (no longer in the group) |
 | [`module_summarization/`](module_summarization/) | module summarization experiments | Haifa |
 | [`bug_localization/`](bug_localization/) | retrieval and agent code for bug localization, results and comparison | Talha |
 | [`dashboard/`](dashboard/) | dashboard for launching and viewing runs | Haifa |
