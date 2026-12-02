@@ -1,0 +1,59 @@
+SQLAlchemy ORM Instrumentation Events
+=====================================
+
+The `sqlalchemy.orm.instrumentation` module defines the core system of class instrumentation used by SQLAlchemy's ORM to track and manage state information at the class and instance levels. While this module is typically not directly accessed by user applications, it underpins much of the ORM's interactivity and extensibility.
+
+Overview
+--------
+
+Instrumentation in SQLAlchemy involves registering user-defined classes for state tracking, enabling the ORM to manage object lifecycles, attribute access, and change tracking. The `ClassManager` class is central to this system, acting as the manager for a particular class's instrumentation state and attributes.
+
+Key Concepts and Components
+---------------------------
+
+- **ClassManager**  
+  The `ClassManager` tracks state information at the class level. It manages the instrumentation of attributes, installation of descriptors, and integration with the ORM's event dispatch system. Each mapped class has an associated `ClassManager` instance accessible via a class-level attribute.
+
+- **InstanceState**  
+  Represents the state of an individual ORM-mapped instance. The `ClassManager` is responsible for creating and associating `InstanceState` objects with instances.
+
+- **Attribute Instrumentation**  
+  Attributes on ORM-mapped classes are instrumented using `QueryableAttribute` implementations. The `ClassManager` manages these attributes, including installation, uninstallation, and propagation to subclasses.
+
+- **Event Dispatching**  
+  The `ClassManager` integrates with SQLAlchemy's event system, dispatching events related to class instrumentation and attribute instrumentation. This allows extensions and internal components to hook into the lifecycle of class and attribute instrumentation.
+
+Events
+------
+
+The instrumentation system emits several key events through the `ClassManager`'s event dispatcher:
+
+- **class_instrument(class_)**  
+  Fired when a class has been fully instrumented. This event signals that the class is ready for ORM operations and that instrumentation-related setup is complete.
+
+- **attribute_instrument(class_, key, attribute)**  
+  Fired when an individual attribute on a class is instrumented. This event provides the class, the attribute key (name), and the instrumented attribute object. It allows listeners to react to the addition or configuration of ORM-mapped attributes.
+
+- **pickle(state, state_dict)**  
+  Emitted during the serialization (pickling) process of an instance's state. This event allows instrumentation-related state to be included in the serialized form.
+
+Customization and Extension
+---------------------------
+
+The instrumentation system can be customized on a per-class or global basis using the `sqlalchemy.ext.instrumentation` extension module. This module provides mechanisms to build and specify alternate instrumentation forms, enabling advanced use cases and integration with custom attribute types or behaviors.
+
+Usage Notes
+-----------
+
+- The `ClassManager` installs instrumentation attributes on the class, including a manager attribute (default name `_sa_class_manager`) and a state attribute (default name `_sa_instance_state`).
+
+- The instrumentation system warns against defining a `__del__` method on ORM-mapped classes, as this can cause reference cycles and memory leaks due to the instrumentation's internal references.
+
+- Instrumentation supports automatic propagation of attributes to subclasses, ensuring consistent behavior across class hierarchies.
+
+- The system provides mechanisms to initialize and teardown instance state, manage collections, and handle attribute loading and expiration.
+
+Summary
+-------
+
+The `sqlalchemy.orm.instrumentation` module is a foundational component of SQLAlchemy's ORM, providing the machinery for class and attribute instrumentation, state management, and event dispatching. Its event system enables extensibility and integration points for advanced ORM behaviors and customizations.

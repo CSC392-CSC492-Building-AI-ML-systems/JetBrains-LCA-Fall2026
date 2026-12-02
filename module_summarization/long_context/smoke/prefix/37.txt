@@ -1,0 +1,126 @@
+w_trace — Trace Individual WEST Trajectories
+============================================
+
+Synopsis
+--------
+
+``w_trace [OPTIONS] N_ITER:SEG_ID [N_ITER:SEG_ID ...]``
+
+Description
+-----------
+
+The `w_trace` command traces individual WEST trajectories specified by iteration and segment identifiers, and emits or calculates quantities along those trajectories.
+
+Each trajectory is identified by one or more endpoint segments given as `N_ITER:SEG_ID` pairs. For each specified segment, `w_trace` traces the trajectory backward through its parent segments to its initial point. It then outputs various quantities (notably iteration number and segment ID) in order from the initial point up to the specified terminal segment.
+
+Output
+------
+
+Output data for each traced trajectory is stored in several files and/or HDF5 groups named according to a user-specified pattern. By default, the output pattern is:
+
+```
+traj_%d_%d
+```
+
+where the two `%d` format specifiers are replaced by the iteration number and segment ID of the terminal segment of the trajectory.
+
+Datasets
+--------
+
+You can specify datasets to include in the trace output using the `-d` or `--dataset` option. This option may be specified multiple times to include multiple datasets.
+
+The simplest form is:
+
+```
+-d dsname
+```
+
+which causes data from the dataset named `dsname` to be stored along the trace in HDF5 format.
+
+Datasets are assumed to be stored on a per-iteration basis, with the first dimension corresponding to segment ID and the second dimension corresponding to time within the segment.
+
+Extended dataset specification allows additional options as comma-separated key=value pairs following the dataset name:
+
+```
+-d dsname[,alias=ALIAS][,index=INDEX][,file=FILE][,slice=SLICE]
+```
+
+Supported options:
+
+- **alias=newname**
+
+  Use `newname` instead of `dsname` to identify the dataset in output files. This is useful when retrieving different slices of the same dataset under different names.
+
+- **index=idsname**
+
+  The dataset is not stored per iteration but as a single dataset indexed by `(n_iter, seg_id)` pairs. The index dataset named `idsname` provides these pairs.
+
+- **file=otherfile.h5**
+
+  Read the dataset from the specified HDF5 file instead of the main WEST HDF5 file (usually `west.h5`).
+
+- **slice=[slice_expression]**
+
+  Retrieve only the specified slice from the dataset to minimize I/O. The slice expression should be a valid NumPy index expression, e.g., `[100,...]`.
+
+Options
+-------
+
+- `-d, --dataset DSNAME[,alias=ALIAS][,index=INDEX][,file=FILE][,slice=SLICE]`
+
+  Include the specified dataset in the trace output. Can be specified multiple times.
+
+- `--output-pattern PATTERN`
+
+  Specify the pattern for naming output files or HDF5 groups. The pattern must contain two printf-style format specifiers for iteration number and segment ID, respectively.
+
+  Default: `traj_%d_%d`
+
+- `-o, --output FILE`
+
+  Specify the output HDF5 file to store intermediate data and analysis results.
+
+  Default: `trajs.h5`
+
+- `N_ITER:SEG_ID`
+
+  One or more trajectory endpoints to trace, specified as iteration number and segment ID pairs.
+
+Examples
+--------
+
+Trace a single trajectory ending at iteration 10, segment 5, and output data to default files:
+
+```
+w_trace 10:5
+```
+
+Trace multiple trajectories and include the dataset `pcoord` in the output:
+
+```
+w_trace -d pcoord 10:5 12:3 15:7
+```
+
+Trace a trajectory and include a sliced dataset from an auxiliary file, renaming the dataset in output:
+
+```
+w_trace -d pcoord,alias=coords,slice=[100:200,...],file=auxdata.h5 10:5
+```
+
+Notes
+-----
+
+- The command reads WEST simulation data from the main WEST HDF5 file or specified auxiliary files.
+
+- Trajectories are reconstructed by following parent segment links backward through iterations.
+
+- Output files include text files listing iteration and segment IDs along the trajectory, as well as HDF5 datasets containing requested data slices.
+
+- The tool supports datasets stored either per iteration or as indexed collections.
+
+See Also
+--------
+
+- WESTPA documentation on trajectory analysis
+
+- Other WESTPA command-line tools for simulation data processing
