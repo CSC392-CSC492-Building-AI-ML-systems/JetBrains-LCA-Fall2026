@@ -43,11 +43,11 @@ BM25 changed the context in 19 of the pilot's 20 pairs and included source beyon
 
 There is no training phase in this version. Syntax-aware chunking or semantic retrieval would be later experiments if the error review shows that keyword windows are a bottleneck.
 
-## Saved artifacts on this computer
+## Saved artifacts (on the author's computer, not in this repository)
 
-- Full retrieval audit: `/Users/haifakhan/Documents/ChatGPT/project 2/rag_runs/paired-full-4d6080d9e211317e/analysis.json`
-- Smoke predictions: `/Users/haifakhan/Documents/ChatGPT/project 2/rag_runs/paired-smoke-5dc72376799de381/`
-- Pilot predictions and analysis: `/Users/haifakhan/Documents/ChatGPT/project 2/rag_runs/paired-pilot-a88dc251ae9473d2/`
-- Shared spending ledger: `/Users/haifakhan/Documents/ChatGPT/project 2/rag_runs/spending.sqlite`
+- Full retrieval audit: `rag_runs/paired-full-4d6080d9e211317e/analysis.json`
+- Smoke predictions: `rag_runs/paired-smoke-5dc72376799de381/`
+- Pilot predictions and analysis: `rag_runs/paired-pilot-a88dc251ae9473d2/`
+- Shared spending ledger: `rag_runs/spending.sqlite`
 
 Prediction folders are named `prefix` and `bm25`; filenames use original dataset IDs. Each generated `.txt` has matching context and generation provenance JSON. Keep those together for evaluation.
