@@ -84,5 +84,5 @@ comparison used Qwen3.5‑9B. The counts support comparisons within an experimen
 Differences between experiments also reflect differences in models and settings.
 
 [Aggregate counts](summary.json) · [Per-task API outcomes](per_task_api_errors.json) ·
-[Planner error analysis](../results/agentic/together/Qwen--Qwen3.5-9B_s3_k10/rag_v2_bm25-normalized_k20_b8000/Qwen/Qwen3.5-9B/comparison/error_analysis.md) ·
-[Matched agentic comparison](../results/agentic/together/Qwen--Qwen3.5-9B_s3_k10/rag_v2_bm25-normalized_k20_b8000/Qwen/Qwen3.5-9B/comparison/comparison.md)
+[Planner error analysis](../agentic/results/agentic/together/Qwen--Qwen3.5-9B_s3_k10/rag_v2_bm25-normalized_k20_b8000/Qwen/Qwen3.5-9B/comparison/error_analysis.md) ·
+[Matched agentic comparison](../agentic/results/agentic/together/Qwen--Qwen3.5-9B_s3_k10/rag_v2_bm25-normalized_k20_b8000/Qwen/Qwen3.5-9B/comparison/comparison.md)
