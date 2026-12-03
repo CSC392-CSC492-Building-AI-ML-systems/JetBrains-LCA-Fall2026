@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Shared helpers for experiment scripts. Source this file.
 export PROJECT="${PROJECT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)}"
-PY=~/.cache/pypoetry/virtualenvs/lca-L6V1CIw0-py3.11/bin/python
+PY="${PY:-$(cd "$PROJECT" && poetry env info --executable 2>/dev/null)}"
+PY="${PY:-python3}"
 ART=$HOME/lca_artifacts
 export WANDB_MODE=disabled PYTHONDONTWRITEBYTECODE=1 TOKENIZERS_PARALLELISM=false
 

@@ -83,8 +83,12 @@ A stronger variant (`agent=v3`: a 32B planner with hybrid search, usage and outl
 24-datapoint development set only and gave no gain; see [`experiments/reports/E5v3/`](experiments/reports/E5v3/dev_analysis.md).
 
 ### Tests and reproducing the results
-* Unit tests (CPU only, 288 tests): `bash experiments/scripts/tools/run_tests.sh with-grammar`. They need the tree-sitter grammar clone
-  described above in `~/ts_test`; `no-grammar` runs them from an empty folder.
+* Set-up (Linux, macOS or WSL; Python 3.11; about 7 GB for the locked packages): `poetry install`, then clone the tree-sitter grammar
+  into this folder as described above.
+* Unit tests (CPU only, 288 tests): `bash experiments/scripts/tools/run_tests.sh with-grammar`. The script uses the Poetry
+  environment (or the active virtualenv); `no-grammar` runs the tests from an empty folder.
+* The report scripts below are run as `PYTHONPATH=. poetry run python <script>`. Rebuilding rewrites the figure PDFs with a new
+  creation time; `git checkout -- experiments/figures` restores them.
 * Every table and figure of the report can be rebuilt without a GPU from the stored per-line results; the commands are in
   [`experiments/scripts/README.md`](experiments/scripts/README.md), which also lists every other script by purpose.
 * Final numbers and the failure taxonomy: [`experiments/reports/final/`](experiments/reports/final/final_experiment_table.md).
