@@ -5,6 +5,10 @@ This directory contains the code for running baselines for the Commit message ge
 
 ### Our replication
 
+Results: [RESULTS.md](RESULTS.md). To check them without generating anything, do the one-time setup below and then run
+`.venv/bin/python rescore_saved_predictions.py` (CPU, a few minutes; the first run downloads the dataset and the scoring
+model). It re-scores the committed predictions and prints `PASSED` when the averages match.
+
 Install Python **3.11** first. From the repository's main folder, follow the
 setup commands for your operating system. They create a virtual environment (`.venv`)
 and install the dependencies into it. A virtual environment
