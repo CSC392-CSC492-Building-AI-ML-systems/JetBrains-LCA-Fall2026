@@ -1,18 +1,20 @@
 # API-list context experiment
 
-The [completed evaluation](RESULTS.md) covers all 150 tasks and seven
-configurations. Its archive is `results/experiment/`; use the saved-run
-evaluate-only command below after renaming, rather than starting generation.
+The [completed evaluation](RESULTS.md) covers all 150 tasks across 62
+repositories. Seven configurations produced 1,050 scored predictions from
+972 API responses. BM25-selected 8K had the highest API recall (0.470067),
+and direct 8K had the highest ChrF (0.460572). The published run is archived
+under [`results/experiment/`](results/experiment/).
 
 This runner uses real GPT-4.1 API responses. Preparation only builds real benchmark
 prompts and computes the request count/cost; it produces no simulated responses or
 benchmark scores. See [the protocol](EXPERIMENT_PLAN.md) and [audit](audit/summary.json).
 
-Run from `library_based_code_generation/` in the WSL environment used for evaluation:
+Start with the [LBCG setup](../README.md#setup), then run from
+`library_based_code_generation/` with the virtual environment activated:
 
 ```bash
-source .venv/bin/activate
-python -m pip install openai==1.60.1 rank-bm25==0.2.2 tiktoken
+python -m pip install openai==1.60.1 tiktoken
 python -m src.evaluation.long_context
 ```
 
@@ -96,9 +98,8 @@ usage exceeds its reservation. The cap covers this runner, not unrelated account
 ## Scoring and artifacts
 
 ```bash
-python -m src.evaluation.long_context --evaluate-only
-# Re-score a particular saved run without changing its generation identity:
-python -m src.evaluation.long_context --evaluate-only --run-dir long_context/results/RUN_ID
+python long_context/verify_results.py
+python -m src.evaluation.long_context --evaluate-only --run-dir long_context/results/experiment
 ```
 
 No API clients are constructed during preparation or evaluation. The scorer uses
