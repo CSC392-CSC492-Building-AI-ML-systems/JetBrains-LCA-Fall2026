@@ -60,8 +60,9 @@ We use [Hydra](https://hydra.cc/docs/intro/) for configuration. The main config 
 
 ### Retrieval-augmented context (RAG)
 A per-line retrieval approach (BM25 over repository chunks, each followed by the next 20 lines of its file) is in
-[`rag/`](rag/); it improves exact match on `medium_context` by about 6 points over the `path_distance` composer (the best of all nine
-registered composers on development data). Design,
+[`rag/`](rag/). On `medium_context` with CodeLlama-7B at N = 1,753 it scores 0.525 exact match against 0.415 for the `path_distance`
+composer, the best of all nine registered composers on development data (the earlier StarCoder-1B development phase showed a gain of
+about 6 points). Design,
 results and limitations: [`docs/PROPOSAL.md`](docs/PROPOSAL.md); every experiment step: [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md);
 result files: [`experiments/`](experiments/). The tree-sitter grammar clone above must be in the working directory,
 otherwise a warning is printed and Python files are cut into plain windows. Run one arm at a time:
@@ -87,10 +88,10 @@ A stronger variant (`agent=v3`: a 32B planner with hybrid search, usage and outl
   into this folder as described above.
 * Unit tests (CPU only, 288 tests): `bash experiments/scripts/tools/run_tests.sh with-grammar`. The script uses the Poetry
   environment (or the active virtualenv); `no-grammar` runs the tests from an empty folder.
-* The report scripts below are run as `PYTHONPATH=. poetry run python <script>`. Rebuilding rewrites the figure PDFs with a new
-  creation time; `git checkout -- experiments/figures` restores them.
 * Every table and figure of the report can be rebuilt without a GPU from the stored per-line results; the commands are in
-  [`experiments/scripts/README.md`](experiments/scripts/README.md), which also lists every other script by purpose.
+  [`experiments/scripts/README.md`](experiments/scripts/README.md), which also lists every other script by purpose. Run them as
+  `PYTHONPATH=. poetry run python <script>`. Rebuilding rewrites the figure PDFs with a new creation time;
+  `git checkout -- experiments/figures` restores them.
 * Final numbers and the failure taxonomy: [`experiments/reports/final/`](experiments/reports/final/final_experiment_table.md).
 
 ### Supported datasets:
