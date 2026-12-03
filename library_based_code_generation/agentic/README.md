@@ -35,12 +35,17 @@ rag=agentic/results/matched-rag/together/rag_v2_bm25-normalized_k20_b8000/Qwen/Q
 reports="$(mktemp -d)"
 
 python -m src.evaluation.agentic_report "$agent" --rag-dir "$rag" --output-dir "$reports/paired"
-printf '%s\n' "$reports"
+python -m src.evaluation.agentic_errors "$agent" "$rag" --output-dir "$reports/planner"
+python -m src.evaluation.error_analysis "$reports/planner" --output-dir "$reports/combined"
+printf '%s
+' "$reports"
 ```
 
-The planner error breakdown (linked above) and the cross-experiment
-[error tables](../error_evaluation/REPORT.md) are saved results; the scripts that
-generated them are not in this repository.
+`agentic_errors` and `error_analysis` were rewritten after the runs from their saved
+outputs, because the original scripts were not committed. They reproduce the saved
+JSON files and the planner error report exactly. `error_analysis` writes the count
+table of the [cross-experiment report](../error_evaluation/REPORT.md) to `counts.md`;
+the report's text is not generated.
 
 ## Run fresh generations
 

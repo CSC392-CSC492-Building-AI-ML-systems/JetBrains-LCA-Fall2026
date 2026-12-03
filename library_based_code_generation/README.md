@@ -84,15 +84,12 @@ python -m src.evaluation.long_context --evaluate-only --run-dir long_context/res
 ```
 
 The [agentic README](agentic/README.md#rebuild-the-saved-reports) gives the
-command for the paired report. These commands use existing predictions and make
+commands for the paired report, planner error breakdown, and cross-experiment
+error tables. These commands use existing predictions and make
 no model calls. They rewrite a few saved report files (line endings and source
 hashes, same scores) and add `evaluation_environment.json`; `git checkout -- .`
 restores the rewritten files. `verify_results.py` prints `PASSED` and rewrites
 its records only when given `--save`.
-
-The scripts that generated the error tables under
-[`error_evaluation/`](error_evaluation/REPORT.md) are not in this repository, so
-those tables can be read but not rebuilt.
 
 ## Reproducible baseline replication
 
