@@ -37,8 +37,7 @@ reports="$(mktemp -d)"
 python -m src.evaluation.agentic_report "$agent" --rag-dir "$rag" --output-dir "$reports/paired"
 python -m src.evaluation.agentic_errors "$agent" "$rag" --output-dir "$reports/planner"
 python -m src.evaluation.error_analysis "$reports/planner" --output-dir "$reports/combined"
-printf '%s
-' "$reports"
+printf '%s\n' "$reports"
 ```
 
 `agentic_errors` and `error_analysis` were rewritten after the runs from their saved
