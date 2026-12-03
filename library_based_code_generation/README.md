@@ -1,113 +1,113 @@
-# 🏟️ Long Code Arena Baselines
-## Library-based code generation
+# Library-based code generation
 
-This directory contains the code for running baselines for Library-based code generation task in Long Code Arena benchmark.
+This benchmark gives a model a natural-language task and asks it to generate a
+Python program using a particular library. The original baselines use a plain
+instruction or add the top 20 library API names ranked by BM25. Our experiments
+compare retrievers, larger API-name lists, and a planner that can search for
+additional names before generation. The saved comparisons cover all 150 tasks
+in the test split.
 
-We provide the implementation of baselines running inference via [OpenAI](https://platform.openai.com/docs/overview) and [Together.AI](https://www.together.ai/).
-We evaluate multiple models in two settings:
-* Generating a program based on a plain instruction, without any repository-level information;
-* Generating a program based on the instruction and top-20 method and class names from the library according to BM-25 with instruction as a reference.
+## Start here
 
-## Experiment folders
-
-| Approach | Results and instructions |
+| Folder | Contents |
 |---|---|
-| Plain instruction | [`plain/results/`](plain/results/) |
-| Official BM25 top 20 | [Results overview](bm25/RESULTS.md), [predictions](bm25/results/), [replication configs](bm25/configs/) |
-| RAG | [Instructions](rag/README.md), [predictions](rag/results/), [saved evaluation](rag/evaluation/REPORT.md) |
-| Long-context | [Instructions](long_context/README.md), [results overview](long_context/RESULTS.md), [run artifacts](long_context/results/) |
-| Agentic | [Instructions and matched comparison](agentic/README.md), [run artifacts](agentic/results/) |
-| Error analysis | [Cross-experiment report](error_evaluation/REPORT.md) |
+| [`plain/`](plain/results/) | Original instruction-only predictions |
+| [`bm25/`](bm25/RESULTS.md) | Official top-20 baseline results, predictions, and replication configs |
+| [`rag/`](rag/README.md) | Dense and hybrid retrieval experiments and the saved GPT-4.1 comparison |
+| [`long_context/`](long_context/README.md) | API-list budget experiment, audit, and frozen run archive |
+| [`agentic/`](agentic/README.md) | Planner and matched one-shot control results, with traces and paired intervals |
+| [`error_evaluation/`](error_evaluation/REPORT.md) | Reference API error analysis across all three experiments |
+| [`src/`](src/) and [`tests/`](tests/) | Model adapters, context selection, evaluation commands, and offline tests |
 
-Run commands from `library_based_code_generation/`. Shared implementation and tests live in `src/` and `tests/`.
+## Final results
 
-# How-to
+| Experiment | Configuration | ChrF | API recall |
+|---|---|---:|---:|
+| GPT-4.1 saved RAG comparison | Plain | 0.455679 | 0.367891 |
+| | Official BM25 top 20 | 0.452718 | 0.385235 |
+| | Dense | 0.453783 | 0.374898 |
+| | Hybrid | 0.451920 | 0.385701 |
+| | Hybrid with normalized BM25 tokens | 0.450321 | 0.382718 |
+| GPT-4.1 long-context comparison | Direct 8K | 0.460572 | 0.439834 |
+| | Full API list | 0.457716 | 0.446413 |
+| | BM25-selected 8K | 0.457057 | 0.470067 |
+| Qwen3.5-9B matched comparison | One-shot BM25 RAG | 0.338556 | 0.174663 |
+| | Agentic | 0.347024 | 0.172537 |
 
-## 💾 Install dependencies
+- **RAG.** Hybrid and official BM25 were close. The paired API-recall interval
+  for hybrid versus BM25 included zero. The original retrieved hint lists are
+  unavailable for the legacy RAG experiment. [Full RAG results](rag/evaluation/REPORT.md)
+- **Long-context.** BM25-selected 8K had the highest API recall across the seven
+  configurations. It exceeded direct 8K by 3.02 percentage points. The run
+  recorded 1,050 predictions from 972 API responses. [Long-context results](long_context/RESULTS.md)
+- **Agentic.** Versus matched one-shot RAG, ChrF rose 0.85 percentage points
+  (95% paired interval −0.18 to +1.86) and API recall fell 0.21 points
+  (−1.52 to +1.15). Both intervals include zero. [Agentic results](agentic/README.md)
+- **Error analysis.** The agent surfaced 53 additional reference API
+  occurrences across 33 tasks. The agent called 355 reference API occurrences
+  in total versus 357 for its matched control. [Cross-experiment error report](error_evaluation/REPORT.md)
 
-We provide dependencies for two Python dependencies managers: [pip](https://pip.pypa.io/en/stable/) and [Poetry](https://python-poetry.org/docs/). Poetry is preferred, `requirements.txt` is obtained by running `poetry export --with dev,eda --output requirements.txt`.
+Compare configurations within each experiment. Models and settings differ
+across experiments. ChrF measures similarity to reference code, and API recall
+measures reference API name matches using the benchmark parser. Both scores are
+averaged over tasks. The error report instead counts API occurrences. These
+evaluations do not run the generated programs.
 
-* If you prefer pip, run `pip install -r requirements.txt`
-* If you prefer Poetry, run `poetry install`
+## Setup
 
-## 🚀 Run
+Run the commands from the repository root in WSL or Linux. Python 3.11 is
+compatible with the pinned baseline dependencies.
 
-In order to evaluate models, run the [evaluation script](src/evaluation/evaluate.py).
+```bash
+cd library_based_code_generation
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-replication.txt 'httpx<0.28'
+python -m unittest discover -s tests -v
+```
 
-* If you use Poetry, run: `poetry run python -m src.evaluation.evaluate`
-* Otherwise, run: `python -m src.evaluation.evaluate`
+The test suite runs locally. Saved evaluations load the Hugging Face test
+dataset, so the first run may need network access or a local dataset file where
+the runner supports one. For fresh generation, set `OPENAI_API_KEY` or
+`TOGETHER_API_KEY` in your shell for the selected provider. Dense and hybrid
+retrieval also use OpenAI embeddings. See the approach README for additional
+dependencies and generation settings.
 
-The script will generate code with the available models and compute the metrics (`ChrF` and `API Recall`).
-If saved code is available in the corresponding experiment folder, the evaluator reuses it to compute the metrics.
+## Reproduce the saved evaluations
 
-## Long-context comparison
+From `library_based_code_generation/` with the environment activated:
 
-The [completed long-context evaluation](long_context/RESULTS.md) covers all 150
-tasks across 62 repositories, using 972 real API responses for seven configurations.
-BM25-8K achieved API Recall 0.470067, versus 0.439834 for direct-8K and 0.446413
-for the full API list. The report includes paired intervals, strata based on context size,
-extra-call diagnostics, token usage, accounting and reproducible artifacts.
+```bash
+python -m src.evaluation.rag_analysis
+python long_context/verify_results.py
+python -m src.evaluation.long_context --evaluate-only --run-dir long_context/results/experiment
+```
 
-See the [runner instructions](long_context/README.md) for preparation, generation
-and evaluate-only commands. This is API-name context. It does not include repository source,
-signatures and documentation.
-
-## RAG comparison
-
-To evaluate the existing completed RAG runs without generating code, run
-`python -m src.evaluation.rag_analysis`. See [saved RAG evaluation](rag/README.md)
-for paired confidence intervals, coverage checks, per-example metrics and reports.
-
-Run `python -m src.evaluation.compare` from this directory to compare the same
-generator on plain instructions, the unchanged official BM25 baseline, normalized
-BM25 RAG, dense retrieval, and two hybrid variants. This command makes paid model
-requests for uncached predictions; dense/hybrid arms also use OpenAI embeddings.
-
-RAG retrieves only the supplied `project_defined_elements` API names. It does not
-retrieve repository source, signatures, or documentation. Queries use the task
-instruction; reference code and reference APIs are used only for scoring.
-Normalized BM25 splits camelCase and snake_case identically in queries and names
-and requires no embeddings. Dense and hybrid retrieval remain experimental arms.
-
-Each RAG arm selects up to k unique names (default 20), then packs complete names
-in relevance order into an 8,000-byte UTF-8 evidence budget, skipping names that
-do not fit. This conservatively bounds evidence text tokens for byte-BPE models;
-it is not a full prompt/context-window check. The instruction is preserved. Empty
-candidates add no hints; score ties preserve candidate order. The most recent
-retrieval trace is available as `model.last_retrieval` in memory.
-
-Revised arms write under `rag_v2_*` paths, including tokenizer, hybrid RRF setting,
-k, and evidence budget, to avoid reusing earlier RAG predictions. Metadata records
-the retrieval source and settings. No new benchmark scores are claimed until
-these arms have been evaluated. The official baseline remains unchanged.
-
-Offline checks: `python -m unittest discover -s tests -v`.
+The [agentic README](agentic/README.md#rebuild-the-saved-reports) gives the
+commands for the paired report, planner error breakdown, and cross-experiment
+error tables. These commands use existing predictions and make no model calls.
 
 ## Reproducible baseline replication
 
-`baseline_replication.py` replicates the BM25 top-20 API-hint baseline with the benchmark's existing prompts, model adapters, code extraction, ChrF, and API Recall metrics. It pins the dataset to the current Hub revision and records source hashes and package versions for each fresh run.
-
-Set `OPENAI_API_KEY` for OpenAI models and `TOGETHER_API_KEY` for Together models. Keys are read from the environment and are not stored in config files.
-
-Run a five-example smoke test:
+`baseline_replication.py` runs the official BM25 top-20 baseline with the
+benchmark's prompts and metrics. For fresh runs it records the dataset revision,
+source hashes, and package versions.
 
 ```bash
-poetry run python baseline_replication.py --config bm25/configs/config_bm25_smoke.yaml
+# Five-task smoke run
+python baseline_replication.py --config bm25/configs/config_bm25_smoke.yaml
+
+# Full test split for the six original models
+python baseline_replication.py --config bm25/configs/config_bm25_full.yaml
 ```
 
-Run the full test split with all six released models:
+The runner saves each model under `bm25/results/`. It resumes from cached
+predictions, and `--evaluate-only` scores a completed replication run without
+generation. The original scored artifacts and their provenance are listed in
+[the BM25 results](bm25/RESULTS.md).
 
-```bash
-poetry run python baseline_replication.py --config bm25/configs/config_bm25_full.yaml
-```
+## Extend the benchmark
 
-The smoke config writes under `bm25/results/gpt-3.5-turbo-0125/`. The full config writes per-model predictions, run metadata, and summaries under `bm25/results/`. New predictions are nested in each model folder, preserving the existing numbered `.py` files. Fresh predictions resume automatically; use `--restart` to regenerate them. Use `--evaluate-only` to score completed saved predictions without model API calls.
-
-For pip installation, use `python -m pip install -r requirements-replication.txt`. See the [BM25 results and provenance](bm25/RESULTS.md).
-
-
-## ⚙️ Customize
-
-* To implement more metrics, refer to the available [examples](src/metrics). Currently, we run `ChrF` and `API Recall`.
-* To add more models, implement new instances of [abstract model](src/models/example_generation_model.py). We provide connectors to all models available via OpenAI and Together.AI.
-* To work with code, we provide [examples of parsing](src/context) with the [tree-sitter](https://github.com/tree-sitter/py-tree-sitter) library.
+Implement new model adapters using [`ExampleGenerationModel`](src/models/example_generation_model.py).
+The [metric implementations](src/metrics/) and [Tree-sitter parsing code](src/context/)
+show how the evaluator extracts and scores generated API calls.

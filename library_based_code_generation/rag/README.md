@@ -1,13 +1,18 @@
 # Saved RAG evaluation
 
+The saved GPT-4.1 comparison covers 150 tasks. Official BM25 reached API
+recall 0.385235 and hybrid reached 0.385701. The paired difference was +0.000466
+with a 95% interval of [−0.009092, +0.019110]. Plain instructions had the highest
+ChrF (0.455679). See the [full evaluation](evaluation/REPORT.md) for every arm.
+
 This evaluator adopts module summarization's paired analysis, bug localization's
 matched-cohort reporting, and CI repair's saved-artifact coverage checks. CI repair
 currently exposes a saved-job baseline evaluator, not a RAG-specific evaluator.
 LBCG keeps its own official ChrF and API Recall implementations; it does not use a
 summary judge or CI pass rate as a substitute for code-generation metrics.
 
-Run from `library_based_code_generation/` in the Python environment used for the
-original RAG run:
+Use the [LBCG setup](../README.md#setup) and run from
+`library_based_code_generation/`:
 
 ```powershell
 python -m src.evaluation.rag_analysis
@@ -63,6 +68,16 @@ dataset has a library/repository identifier, pass `--group-field FIELD` to resam
 whole libraries with all their paired tasks, as module summarization does. The
 field must be a nonempty string on every row. Sample-level intervals do not account
 for shared libraries. Intervals are exploratory, without multiple-test correction.
+
+## Fresh retrieval runs
+
+`python -m src.evaluation.compare` generates uncached predictions for plain,
+official BM25, normalized BM25, dense, and hybrid configurations. Choose the
+generator and provider in [`compare.py`](../src/evaluation/compare.py) and set
+its API key. Dense and hybrid also require `OPENAI_API_KEY` for embeddings.
+The revised retrieval configurations save under `rag/results/rag_v2_*`
+with their retrieval settings in metadata. The saved evaluation command
+above scores the published legacy arms.
 
 Tests require only the standard library:
 
