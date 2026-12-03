@@ -6,10 +6,11 @@ dashboard can show them next to runs launched from the dashboard itself
 
 Formats read here:
 
-library_based_code_generation/results/[bm25/]<model path>/
+library_based_code_generation/{plain,bm25}/results/<model path>/
+library_based_code_generation/rag/results/<retrieval config>/<model path>/
     metadata.json   {"metrics": {"ChrF": {"mean": ..}, "API_recall": {"mean": ..}}, "name": ..}
     <n>.py          one generated program per dataset instance
-    (``bm25/`` holds runs that add the top-20 BM25-ranked library names to the prompt.)
+    (``bm25/`` adds the top-20 BM25-ranked library names to the prompt, ``rag/`` the dense or hybrid ones.)
 
 ci-builds-repair/**/jobs_results.jsonl  (+ jobs_ids / jobs_invalid / jobs_awaiting)
     one GitHub Actions job per line with its ``conclusion``; written by
@@ -106,16 +107,19 @@ def _rel(repo: Path, path: Path) -> str:
 
 
 def read_library_based(repo: Path) -> list[LoadedRun]:
-    root = repo / "library_based_code_generation" / "results"
+    base = repo / "library_based_code_generation"
     runs = []
-    for meta_path in _walk(root, "metadata.json"):
+    found = [(family, base / family / "results") for family in ("plain", "bm25", "rag")]
+    for family, root, meta_path in [(f, r, m) for f, r in found for m in _walk(r, "metadata.json")]:
         meta = _read_json(meta_path)
         if meta is None:
             continue
         run_dir = meta_path.parent
         parts = run_dir.relative_to(root).parts
-        retrieval = parts[0] if parts and parts[0] == "bm25" else None
-        model = "/".join(parts[1:] if retrieval else parts)
+        config = parts[0] if family == "rag" else None  # e.g. rag_hybrid_k20
+        model = "/".join(parts[1:] if config else parts)
+        name_parts = parts if family != "bm25" else ("bm25", *parts)
+        retrieval = family != "plain"
         metrics_raw = meta.get("metrics", {})
 
         def mean(key: str) -> float | None:
@@ -126,17 +130,26 @@ def read_library_based(repo: Path) -> list[LoadedRun]:
         api_recall, chrf = mean("API_recall"), mean("ChrF")
         predictions = sum(1 for p in run_dir.glob("*.py") if p.stem.isdigit())
         approach = "rag" if retrieval else "baseline"
-        settings = (
-            {"retrieval": "bm25", "context": "top-20 library method and class names", "query": "instruction"}
-            if retrieval
-            else {"context": "instruction only"}
-        )
+        if family == "plain":
+            label, settings = "Instruction only", {"context": "instruction only"}
+            observation = "Prompt has the instruction only"
+        elif family == "bm25":
+            label = "BM25 retrieval"
+            settings = {"retrieval": "bm25", "context": "top-20 library method and class names", "query": "instruction"}
+            observation = "Prompt adds the top-20 BM25-ranked library names"
+        else:
+            mode, k = meta.get("retrieval_mode", config), meta.get("k", 20)
+            label = f"{str(mode).capitalize()} retrieval"
+            if "normalized" in config:
+                label += " (normalized)"
+            settings = {"retrieval": mode, "context": f"top-{k} library method and class names", "query": "instruction"}
+            observation = f"Prompt adds the top-{k} library names ranked by {mode} retrieval"
         rel = _rel(repo, run_dir)
         runs.append(
             LoadedRun(
                 record=RunRecord(
-                    id=f"lbcg-{_slug('-'.join(parts))}",
-                    name=f"{'BM25 retrieval' if retrieval else 'Instruction only'} · {model.split('/')[-1]}",
+                    id=f"lbcg-{_slug('-'.join(name_parts))}",
+                    name=f"{label} · {model.split('/')[-1]}",
                     task="library_based_code_generation",
                     approach=approach,
                     model=model,
@@ -146,9 +159,7 @@ def read_library_based(repo: Path) -> list[LoadedRun]:
                     settings=settings,
                     metrics={"score": api_recall, "api_recall": api_recall, "chrf": chrf},
                     instances=predictions,
-                    observation=(
-                        "Prompt adds the top-20 BM25-ranked library names" if retrieval else "Prompt has the instruction only"
-                    ),
+                    observation=observation,
                     stages=[
                         Stage(name="Generate programs", status="completed", detail=f"{predictions} programs"),
                         Stage(name="Score (ChrF, API Recall)", status="completed"),

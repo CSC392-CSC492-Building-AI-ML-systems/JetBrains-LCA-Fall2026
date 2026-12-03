@@ -17,6 +17,8 @@ dashboard/
 
 ## Quick start
 
+Needs Python 3.11+ and Node 18+. No API keys or GPU are needed to view the saved results.
+
 ```bash
 # backend (from the repo root)
 cd dashboard/backend
@@ -45,13 +47,13 @@ Readers for these live in `backend/app/sources.py`.
 
 | Task | Files read | What the dashboard shows |
 | --- | --- | --- |
-| Library-based code generation | `library_based_code_generation/results/[bm25/]<model>/metadata.json` and the generated `<n>.py` files | One run per model folder. Folders under `bm25/` add the top-20 BM25-ranked library names to the prompt, so they appear as **RAG**; the others are **Baseline**. Score is API Recall; ChrF is kept as a second metric. |
+| Library-based code generation | `library_based_code_generation/{plain,bm25}/results/<model>/metadata.json`, `rag/results/<config>/<model>/metadata.json`, and the generated `<n>.py` files | One run per model folder. `bm25/` and `rag/` runs add ranked library names to the prompt, so they appear as **RAG**; `plain/` runs are **Baseline**. Score is API Recall; ChrF is kept as a second metric. |
 | CI builds repair | any `jobs_results.jsonl` under `ci-builds-repair/` (plus `jobs_ids`, `jobs_invalid`, `jobs_awaiting` next to it) | One run per output folder. Score is the share of finished jobs whose CI passed, with pass rate by difficulty. Failed and invalid jobs are listed on Failures as "Not yet analysed". The fix function comes from the branch names (`__diff__` means `fix_apply_diff`, the oracle). |
 | Module summarization | `module_summarization/data/**/summary.json` from `module_summarization/baseline/baseline_replication.py`, and `compscore_results.json` from `module_summarization/baseline/compscore_replication_eval.py` | One run per baseline prediction folder. Paired runs under `module_summarization/benchmark_results/` appear as separate prefix and BM25 entries. The dashboard shows official CompScore as the score and ROUGE-L as a diagnostic. |
 
 Bug localization, commit message generation and project-level code completion write their results to Hydra run folders, W&B, or gitignored output folders outside the repo, so nothing is read for them yet. To show those, either add a reader to `sources.py` or have the pipeline write the dashboard format below.
 
-At the moment the repo contains 12 library-based code generation runs (6 models, with and without BM25) and the CI builds repair example output (`fix_apply_diff`, 150 of 194 finished jobs pass).
+At the moment the repo contains 17 library-based code generation runs (7 plain, 7 BM25, 3 dense or hybrid) and the CI builds repair example output (`fix_apply_diff`, 150 of 194 finished jobs pass).
 
 ### 2. Dashboard runs (`results/`)
 

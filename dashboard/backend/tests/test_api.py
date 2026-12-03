@@ -45,8 +45,8 @@ def write_run(results: Path, run_id: str, **fields) -> Path:
 
 
 def test_reads_task_result_folders(repo):
-    lib = repo / "library_based_code_generation" / "results"
-    for sub, recall in (("gpt-x", 0.30), ("bm25/gpt-x", 0.36), ("other/model-y", 0.10)):
+    lib = repo / "library_based_code_generation"
+    for sub, recall in (("plain/results/gpt-x", 0.30), ("bm25/results/gpt-x", 0.36), ("plain/results/other/model-y", 0.10)):
         d = lib / sub
         d.mkdir(parents=True)
         (d / "metadata.json").write_text(json.dumps({"metrics": {"ChrF": {"mean": 0.4}, "API_recall": {"mean": recall}}}))
