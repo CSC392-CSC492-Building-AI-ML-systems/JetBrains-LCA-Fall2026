@@ -87,7 +87,7 @@ def read_existing(predictions_dir, dataset):
 
 def run_model(model_name, dataset, revision, output_root, args):
     display_name = "bm25/" + model_name
-    run_dir = output_root / display_name
+    run_dir = output_root / model_name
     run_dir.mkdir(parents=True, exist_ok=True)
     predictions_dir = run_dir / "predictions"
     predictions_dir.mkdir(parents=True, exist_ok=True)
@@ -171,7 +171,7 @@ def main():
     parser.add_argument("--config", type=Path, help="Optional YAML run config; command-line options override config values.")
     parser.add_argument("--model", choices=MODELS, action="append", help="Repeat to run multiple baseline models; defaults to all released models.")
     parser.add_argument("--limit", type=int, help="Run only the first N test examples (for a smoke run).")
-    parser.add_argument("--output-dir", type=Path, help="Output root; default: results.")
+    parser.add_argument("--output-dir", type=Path, help="Output root; default: bm25/results.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--evaluate-only", action="store_true", help="Score complete saved predictions without calling model APIs.")
     mode.add_argument("--restart", action="store_true", help="Discard saved predictions and regenerate this run.")
@@ -190,7 +190,7 @@ def main():
     if args.limit is None:
         args.limit = config.get("limit")
     if args.output_dir is None:
-        configured_output = config.get("output_dir", "results")
+        configured_output = config.get("output_dir", "bm25/results")
         args.output_dir = Path(configured_output)
         if not args.output_dir.is_absolute():
             args.output_dir = ROOT / args.output_dir

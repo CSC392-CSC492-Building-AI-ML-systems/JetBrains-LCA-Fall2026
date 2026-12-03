@@ -1,21 +1,20 @@
 import json
 import os
-import pickle
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
 from datasets import load_dataset
 from openai import APITimeoutError
 from tqdm import tqdm
 
-from ..context.parsed_file import ParsedFile
 from ..metrics.chrf import ChrF
 from ..metrics.metric import Metric
 from ..metrics.overlap import Overlap
 from ..models.example_generation_model import ExampleGenerationModel
 from ..models.openai_model import OpenAIModel
 from ..models.together_model import TogetherModel
-from ..models.rag_model import RAGModel
+from .rag_analysis import prediction_directory
 
 def extract_code(message):
     if "```python" in message:
@@ -29,7 +28,7 @@ def extract_code(message):
 
 
 def evaluate(model: ExampleGenerationModel, metrics: list[Metric], data_path: str, limit: int | None = None,
-             *, save_per_example: bool = False, cached_only: bool = False):
+             *, save_per_example: bool = False, cached_only: bool = False, run_dir: Path | None = None):
     print(f"Evaluating model {model.name()}")
 
     dataset = load_dataset("JetBrains-Research/lca-library-based-code-generation", split="test")
@@ -37,11 +36,10 @@ def evaluate(model: ExampleGenerationModel, metrics: list[Metric], data_path: st
         dataset = dataset.select(range(limit))
     n_samples = len(dataset)
 
-    evaluation_result_path = os.path.join(data_path, model.name())
+    evaluation_result_path = run_dir if run_dir is not None else os.path.join(data_path, model.name())
     metadata_name = "metadata.json" if not limit else f"metadata_limit{limit}.json"
     metadata_path = os.path.join(evaluation_result_path, metadata_name)
 
-    os.makedirs(data_path, exist_ok=True)
     os.makedirs(evaluation_result_path, exist_ok=True)
 
     scores = defaultdict(list)
@@ -102,13 +100,23 @@ def evaluate(model: ExampleGenerationModel, metrics: list[Metric], data_path: st
 
 
 def evaluate_openai(model_name, use_bm25=False):
-    evaluate(OpenAIModel(model_name, use_bm25), [ChrF(), Overlap()], "results")
+    model = OpenAIModel(model_name, use_bm25)
+    evaluate(model, [ChrF(), Overlap()], ".", run_dir=prediction_directory(Path("."), model.name()))
 
 
 def evaluate_together(model_name, use_bm25=False):
-    evaluate(TogetherModel(model_name, use_bm25), [ChrF(), Overlap()], "results")
+    model = TogetherModel(model_name, use_bm25)
+    evaluate(model, [ChrF(), Overlap()], ".", run_dir=prediction_directory(Path("."), model.name()))
 
 
 if __name__ == "__main__":
-    evaluate_rag("mistralai/Mistral-7B-Instruct-v0.3", mode="dense", limit=10)
-    evaluate_rag("mistralai/Mistral-7B-Instruct-v0.3", mode="hybrid", limit=10)
+    for use_bm25 in (False, True):
+        for model_name in ("gpt-3.5-turbo-0125", "gpt-4-0125-preview"):
+            evaluate_openai(model_name, use_bm25)
+        for model_name in (
+            "codellama/CodeLlama-7b-Instruct-hf",
+            "codellama/CodeLlama-70b-Instruct-hf",
+            "mistralai/Mistral-7B-Instruct-v0.3",
+            "mistralai/Mixtral-8x7B-Instruct-v0.1",
+        ):
+            evaluate_together(model_name, use_bm25)

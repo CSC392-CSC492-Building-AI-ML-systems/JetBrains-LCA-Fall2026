@@ -2,12 +2,15 @@
 
 Run:  poetry run python -m src.evaluation.compare
 """
+from pathlib import Path
+
 from ..metrics.chrf import ChrF
 from ..metrics.overlap import Overlap
 from ..models.openai_model import OpenAIModel
 from ..models.rag_model import RAGModel, TogetherRAGModel
 from ..models.together_model import TogetherModel
 from .evaluate import evaluate
+from .rag_analysis import prediction_directory
 
 K = 20  # the official BM25 baseline uses 20 names, so keep k=20 for a like-for-like table
 
@@ -25,7 +28,8 @@ def run_comparison(model_name: str = "mistralai/Mistral-7B-Instruct-v0.3", provi
     ]
     rows = []
     for label, model in conditions:
-        result = evaluate(model, [ChrF(), Overlap()], "results", limit=limit)
+        result = evaluate(model, [ChrF(), Overlap()], ".", limit=limit,
+                          run_dir=prediction_directory(Path("."), model.name()))
         rows.append((label, result["metrics"], result["n_samples"]))
 
     metric_names = list(rows[0][1].keys())

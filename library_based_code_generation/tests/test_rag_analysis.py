@@ -3,10 +3,17 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from src.evaluation.rag_analysis import analyze, extract_code, inspect_arm, paired_stats, portable_path
+from src.evaluation.rag_analysis import analyze, extract_code, inspect_arm, paired_stats, portable_path, prediction_directory
 
 
 class AnalysisTests(unittest.TestCase):
+    def test_prediction_directories_follow_experiment_layout(self):
+        root = Path("lbcg")
+        self.assertEqual(prediction_directory(root, "team/model"), root / "plain/results/team/model")
+        self.assertEqual(prediction_directory(root, "bm25/team/model"), root / "bm25/results/team/model")
+        self.assertEqual(prediction_directory(root, "rag_dense_k20/team/model"),
+                         root / "rag/results/rag_dense_k20/team/model")
+
     def test_portable_paths_remove_windows_and_wsl_home_directories(self):
         suffix = "library_based_code_generation/results/plain/0.py"
         for prefix in ("C:/Users/private/Documents/", "/mnt/c/Users/private/Documents/"):

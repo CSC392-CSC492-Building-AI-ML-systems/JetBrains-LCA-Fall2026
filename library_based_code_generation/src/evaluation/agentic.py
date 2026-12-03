@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--search-k", type=int, default=10)
     parser.add_argument("--k", type=int, default=20)
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--output-dir", default="results")
+    parser.add_argument("--output-dir", default="agentic/results")
     parser.add_argument("--arm", choices=("agentic", "matched-rag"), default="agentic")
     args = parser.parse_args()
     output_dir = Path(args.output_dir)
