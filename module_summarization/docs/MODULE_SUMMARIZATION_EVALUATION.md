@@ -1,5 +1,4 @@
-git add dashboard/backend/app/sources.py dashboard/backend/tests/test_api.py
-git commit -m "Added module summarization results to dashboard source discovery"# Module summarization evaluation
+# Module summarization evaluation
 
 We wanted to see how much the documentation improves when we change the code the model gets to read. We ran four versions on the same 216 Long Code Arena tasks from 43 repositories. For each task, the model received a short description of what to document and the target documentation filename. We used the same GPT-4.1 mini snapshot, final writing instructions, and 2,000-token output limit across the four runs. [Evaluation protocol](RAG_EVALUATION_PROTOCOL.md)
 
