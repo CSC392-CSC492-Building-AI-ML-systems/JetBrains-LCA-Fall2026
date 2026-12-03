@@ -37,7 +37,7 @@ Then follow the linked setup section; each uses its own virtual environment and 
 | bug localization | 115 unit tests and an offline end-to-end smoke run | [setup](bug_localization/README.md#-setup-tests--dataset) |
 | CI builds repair | 88 unit tests (3 skipped) | [setup](ci-builds-repair/README.md#check-it-on-any-machine-no-model-no-api-key) |
 | commit message generation | re-score the committed predictions on CPU (downloads a scoring model) | [replication](commit_message_generation/README.md#our-replication) |
-| dashboard | 8 backend tests; start the app and browse the saved runs (needs Node 18+) | [quick start](dashboard/README.md#quick-start) |
+| dashboard | 9 backend tests; start the app and browse the saved runs (needs Node 18+) | [quick start](dashboard/README.md#quick-start) |
 
 New model runs need more: a GPU for project-level code completion, commit message generation (or a CPU, slower) and the judge
 scoring in module summarization; Apple Silicon for CI repair; and API keys for the hosted models. Each task README says which.
