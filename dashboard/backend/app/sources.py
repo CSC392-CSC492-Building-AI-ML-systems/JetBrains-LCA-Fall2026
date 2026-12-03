@@ -21,10 +21,17 @@ module_summarization/data/**/summary.json  (+ optional CompScore json)
 
 module_summarization/{benchmark_results,long_context/results,agentic/results}/**/summary.json
     generation manifest, prediction records, analysis.json and CompScore results.
+
+project_level_code_completion/experiments/reports/final/final_experiment_table.md  (part A)
+bug_localization/{long_context,agentic}/RESULTS.md                                  (results tables)
+commit_message_generation/replication_results/aggregate.json                        (three-seed averages)
+ci-builds-repair/baseline/results/approach_comparison.csv                           (four approaches)
+    one run per approach, read from the summary files each task folder publishes.
 """
 
 from __future__ import annotations
 
+import csv
 import json
 import logging
 import os
@@ -249,7 +256,8 @@ def read_ci_builds_repair(repo: Path) -> list[LoadedRun]:
                     settings={"fix_function": fix_function, "out_folder": rel},
                     metrics=metrics,
                     instances=len(ids) or len(results),
-                    observation=f"{len(passed)} of {len(results)} finished builds pass"
+                    observation=("JetBrains example output, not a team result: " if "examples" in rel else "")
+                    + f"{len(passed)} of {len(results)} finished builds pass"
                     + (f"; {len(invalid)} invalid" if invalid else "")
                     + (f"; {len(awaiting)} never finished" if awaiting else ""),
                     stages=[
@@ -456,10 +464,172 @@ def read_module_summarization(repo: Path) -> list[LoadedRun]:
     return runs
 
 
+# ---- published summaries of the team's experiments ----------------------------
+
+
+def _number(text) -> float | None:
+    try:
+        return float(str(text).replace(",", ""))
+    except ValueError:
+        return None
+
+
+def _table_rows(path: Path) -> list[list[str]]:
+    """Cells of every markdown table row in ``path`` (headers and separators included)."""
+    if not path.is_file():
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [[cell.strip() for cell in line.strip().strip("|").split("|")] for line in lines if line.startswith("|")]
+
+
+def _summary_run(repo: Path, path: Path, *, run_id: str, name: str, task: str, approach: str, model: str,
+                 source: str, metrics: dict, observation: str, **fields) -> LoadedRun:
+    rel = _rel(repo, path)
+    score = metrics.get("score")
+    return LoadedRun(
+        record=RunRecord(
+            id=run_id, name=name, task=task, approach=approach, model=model, status="completed",
+            created_at=_mtime_iso(path), metrics=metrics, observation=observation, source=source, source_path=rel,
+            stages=[Stage(name="Published result", status="completed", detail=rel)], **fields,
+        ),
+        log_lines=[f"> read {rel}", f"> {name}: score {score:.4f}" if score is not None else f"> {name}"],
+    )
+
+
+# (approach column, N column) of the final table -> dashboard approach
+_PROJECT_ROWS = {
+    ("path_distance", "1,753"): ("baseline", "Path distance, 1,753 tokens"),
+    ("RAG F", "1,753"): ("rag", "RAG F, 1,753 tokens"),
+    ("path_distance", "16K window"): ("long_context", "Path distance, 16K window"),
+    ("7B planner agent (E5, add-only)", "1,753"): ("agent", "7B planner agent, 1,753 tokens"),
+}
+
+
+def read_project_level(repo: Path) -> list[LoadedRun]:
+    path = repo / "project_level_code_completion" / "experiments" / "reports" / "final" / "final_experiment_table.md"
+    runs = []
+    for cells in _table_rows(path):
+        if len(cells) != 8 or (cells[0], cells[1]) not in _PROJECT_ROWS:
+            continue
+        approach, label = _PROJECT_ROWS[(cells[0], cells[1])]
+        score = _number(cells[2].split()[0])
+        hours, usd = _number(cells[6]), _number(cells[7])
+        runs.append(_summary_run(
+            repo, path, run_id=f"plcc-{approach}", name=label, task="project_level_code_completion",
+            approach=approach, model="codellama-7b", source="project_level_code_completion",
+            metrics={"score": score, "exact_match": score, "tokens_per_line": _number(cells[3]),
+                     "p50_seconds_per_line": _number(cells[4]), "p95_seconds_per_line": _number(cells[5])},
+            observation=f"Exact match {cells[2]} over 8,676 lines; {cells[3]} tokens per line",
+            runtime_s=None if hours is None else hours * 3600, cost_usd=usd, instances=224,
+            settings={"dataset": "medium_context", "context": cells[1]},
+        ))
+    return runs
+
+
+_BUG_CONDITIONS = {
+    ("issue_only", "0"): ("baseline", "Issue only, no source"),
+    ("rag", "65536"): ("rag", "BM25 RAG, 65k source budget"),
+    ("direct", "65536"): ("long_context", "Direct long context, 65k source budget"),
+}
+
+
+def read_bug_localization(repo: Path) -> list[LoadedRun]:
+    root = repo / "bug_localization"
+    model = "gpt-4.1-2025-04-14"
+    runs, seen = [], set()
+    path = root / "long_context" / "RESULTS.md"
+    for cells in _table_rows(path):
+        key = (cells[0], cells[1]) if len(cells) > 3 else None
+        # the first table covers all 50 issues; later tables are subsets
+        if key not in _BUG_CONDITIONS or key in seen:
+            continue
+        seen.add(key)
+        approach, label = _BUG_CONDITIONS[key]
+        score, mrr, hit1 = (_number(cells[i]) for i in (2, 3, 4))
+        runs.append(_summary_run(
+            repo, path, run_id=f"bl-{approach}", name=label, task="bug_localization", approach=approach, model=model,
+            source="bug_localization", metrics={"score": score, "map": score, "mrr": mrr, "hit_at_1": hit1},
+            observation=f"MAP over 50 issues; source budget {cells[1]} tokens", instances=50,
+            settings={"mode": cells[0], "source_token_budget": cells[1]},
+        ))
+    path = root / "agentic" / "RESULTS.md"
+    table = {cells[0]: cells[1] for cells in _table_rows(path) if len(cells) == 2}
+    if "MAP, full ranking" in table:
+        score = _number(table["MAP, full ranking"])
+        runs.append(_summary_run(
+            repo, path, run_id="bl-agent", name="Agent, up to six tool calls", task="bug_localization",
+            approach="agent", model=model, source="bug_localization",
+            metrics={"score": score, "map": score, "mrr": _number(table.get("MRR", ""))},
+            observation="MAP over 50 issues; 4,096-token initial source budget", instances=50,
+            settings={"tool_call_budget": 6},
+        ))
+    return runs
+
+
+def read_commit_messages(repo: Path) -> list[LoadedRun]:
+    path = repo / "commit_message_generation" / "replication_results" / "aggregate.json"
+    data = _read_json(path) if path.is_file() else None
+    if not data or "chrf" not in data.get("mean", {}):
+        return []
+    mean = data["mean"]
+    return [_summary_run(
+        repo, path, run_id="cmg-baseline", name="CodeT5 baseline replication", task="commit_message_generation",
+        approach="baseline", model=data.get("model", "unknown").split("/")[-1], source="commit_message_generation",
+        # the evaluator reports chrF and BLEU on a 0-100 scale; the dashboard score is on 0-1
+        metrics={"score": mean["chrf"] / 100, "chrf": mean["chrf"], "bleu": mean.get("bleu"),
+                 "bertscore": mean.get("bertscore")},
+        observation=f"Average of {len(data.get('seeds', []))} seeds over {data.get('num_examples_per_seed')} commits",
+        instances=data.get("num_examples_per_seed"),
+        settings={"seeds": data.get("seeds"), "device": data.get("device")},
+    )]
+
+
+_CI_ROWS = {
+    "Standard Qwen": ("baseline", "Standard prompt"),
+    "Lean RAG": ("rag", "Lean BM25 RAG"),
+    "Long context": ("long_context", "Long context"),
+    "Agentic total": ("agent", "Agent (Qwen planner + GPT-4.1)"),
+}
+
+
+def read_ci_comparison(repo: Path) -> list[LoadedRun]:
+    path = repo / "ci-builds-repair" / "baseline" / "results" / "approach_comparison.csv"
+    if not path.is_file():
+        return []
+    runs = []
+    with path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["approach"] not in _CI_ROWS:
+                continue
+            approach, label = _CI_ROWS[row["approach"]]
+            passes, attempts = _number(row["local_ci_passes"]), _number(row["local_ci_attempts"])
+            score = passes / attempts if passes is not None and attempts else None
+            observation = f"Local CI: {row['local_ci_passes']} of {row['local_ci_attempts']} attempts pass"
+            if approach == "agent":
+                observation += "; GPT-4.1 writes the patch, so not a tools-only comparison"
+            runs.append(_summary_run(
+                repo, path, run_id=f"ci-team-{approach.replace('_', '-')}", name=label, task="ci_builds_repair",
+                approach=approach, model="Qwen2.5-Coder-7B-Instruct", source="ci_builds_repair_comparison",
+                metrics={"score": score, "mean_edit_f1": _number(row["mean_edit_f1"]),
+                         "valid_submissions": _number(row["valid_submissions"]),
+                         "mean_tokens_per_attempt": _number(row["mean_total_tokens_per_attempt"])},
+                observation=observation, instances=68, runtime_s=_number(row["summed_generation_seconds"]),
+                cost_usd=_number(row["estimated_api_usd"]), settings={"run_id": row["run_id"], "arm": row["arm"]},
+            ))
+    return runs
+
+
 SOURCES: list[Source] = [
     Source("library_based_code_generation", "Library-based code generation results",
            "library_based_code_generation/results", read_library_based),
     Source("ci-builds-repair", "CI builds repair job results", "ci-builds-repair", read_ci_builds_repair),
     Source("module_summarization", "Module summarization baseline and benchmark outputs",
            "module_summarization", read_module_summarization),
+    Source("project_level_code_completion", "Project-level code completion final table",
+           "project_level_code_completion/experiments/reports/final", read_project_level),
+    Source("bug_localization", "Bug localization results tables", "bug_localization", read_bug_localization),
+    Source("commit_message_generation", "Commit message generation replication",
+           "commit_message_generation/replication_results", read_commit_messages),
+    Source("ci_builds_repair_comparison", "CI builds repair approach comparison",
+           "ci-builds-repair/baseline/results", read_ci_comparison),
 ]

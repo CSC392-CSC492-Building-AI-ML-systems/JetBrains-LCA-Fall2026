@@ -16,7 +16,7 @@ message generation we replicated the baseline; a dashboard shows saved results. 
 | [`bug_localization/`](bug_localization/README.md) | BM25 retrieval, long-context study, agent loop | MAP on 50 issues: RAG with a 65k budget 0.6510, issue-only 0.6049, agent 0.6158 | Talha |
 | [`ci-builds-repair/`](ci-builds-repair/README.md) | lean RAG, long context and an agent for CI repair | Local CI Pass@1 on 7 runnable workflows, 3 seeds: lean RAG 6/21, standard and agent 4/21, long context 0/21 | Faizaan |
 | [`commit_message_generation/`](commit_message_generation/README.md) | replication of the CodeT5 baseline (3 seeds, 163 commits) | BLEU 0.360 (paper 0.355) ([results](commit_message_generation/RESULTS.md)) | Garima |
-| [`dashboard/`](dashboard/README.md) | web dashboard over the saved results | reads library, CI repair and module summarization results | Haifa |
+| [`dashboard/`](dashboard/README.md) | web dashboard over the saved results | shows saved results of all six tasks | Haifa |
 
 ### How to test it without a GPU or API key
 

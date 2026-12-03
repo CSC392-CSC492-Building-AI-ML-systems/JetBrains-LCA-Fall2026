@@ -51,9 +51,16 @@ Readers for these live in `backend/app/sources.py`.
 | CI builds repair | any `jobs_results.jsonl` under `ci-builds-repair/` (plus `jobs_ids`, `jobs_invalid`, `jobs_awaiting` next to it) | One run per output folder. Score is the share of finished jobs whose CI passed, with pass rate by difficulty. Failed and invalid jobs are listed on Failures as "Not yet analysed". The fix function comes from the branch names (`__diff__` means `fix_apply_diff`, the oracle). |
 | Module summarization | `module_summarization/data/**/summary.json` from `module_summarization/baseline/baseline_replication.py`, and `compscore_results.json` from `module_summarization/baseline/compscore_replication_eval.py` | One run per baseline prediction folder. Paired runs under `module_summarization/benchmark_results/` appear as separate prefix and BM25 entries, and the runs under `module_summarization/long_context/results/` and `agentic/results/` as the long-context and agent entries. The dashboard shows official CompScore as the score and ROUGE-L as a diagnostic. |
 
-Bug localization, commit message generation and project-level code completion write their results to Hydra run folders, W&B, or gitignored output folders outside the repo, so nothing is read for them yet. To show those, either add a reader to `sources.py` or have the pipeline write the dashboard format below.
+The other results are read from the summary file each task folder publishes, one run per approach:
 
-At the moment the repo contains 17 library-based code generation runs (7 plain, 7 BM25, 3 dense or hybrid) and the CI builds repair example output (`fix_apply_diff`, 150 of 194 finished jobs pass).
+| Task | File read | What the dashboard shows |
+| --- | --- | --- |
+| Project-level code completion | `project_level_code_completion/experiments/reports/final/final_experiment_table.md` | Exact match of path distance (baseline), RAG F, path distance with a 16K window (long context) and the 7B agent, with cost and run time |
+| Bug localization | `bug_localization/long_context/RESULTS.md` and `agentic/RESULTS.md` | MAP of issue-only (baseline), 65k RAG, 65k direct context and the agent. The 8k conditions are only in the results files |
+| Commit message generation | `commit_message_generation/replication_results/aggregate.json` | The baseline replication; score is chrF on a 0-1 scale |
+| CI builds repair | `ci-builds-repair/baseline/results/approach_comparison.csv` | Local CI pass rate of the four approaches (the agent's patches are written by GPT-4.1) |
+
+The repo currently holds 17 library-based code generation runs (7 plain, 7 BM25, 3 dense or hybrid), 4 module summarization, 4 project-level code completion, 4 bug localization, 4 CI repair and 1 commit message run, plus the JetBrains CI example output (`fix_apply_diff`, 150 of 194 finished jobs pass), which is labelled as an example. These summary runs have no per-instance failures, so the Failures screen lists only the CI example's.
 
 ### 2. Dashboard runs (`results/`)
 

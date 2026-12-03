@@ -28,11 +28,8 @@ def repo(tmp_path: Path) -> Path:
 def make_client(repo: Path, **overrides) -> TestClient:
     settings = replace(
         load_settings(),
-        repo_root=repo,
-        results_dir=repo / "results",
-        configs_dir=repo / "configs",
-        frontend_dist=repo / "no-dist",
-        **overrides,
+        **{"repo_root": repo, "results_dir": repo / "results", "configs_dir": repo / "configs",
+           "frontend_dist": repo / "no-dist", **overrides},
     )
     return TestClient(create_app(settings))
 
@@ -89,7 +86,8 @@ def test_reads_task_result_folders(repo):
 
     sources = {s["id"]: s["runs"] for s in client.get("/api/meta").json()["sources"]}
     assert sources == {"dashboard": 0, "library_based_code_generation": 3, "ci-builds-repair": 1,
-                       "module_summarization": 1}
+                       "module_summarization": 1, "project_level_code_completion": 0, "bug_localization": 0,
+                       "commit_message_generation": 0, "ci_builds_repair_comparison": 0}
 
 def test_reads_paired_module_summarization_scores(repo):
     root = repo / "module_summarization" / "benchmark_results" / "paired-full"
@@ -250,3 +248,20 @@ def test_save_draft_and_list_configs(repo):
     assert configs["bug_localization/configs/run.yaml"]["task"] == "bug_localization"
     tree = client.get("/api/project-tree").json()
     assert {n["name"] for n in tree} == {"configs", "bug_localization"}
+
+
+def test_reads_published_summaries_of_this_repository(tmp_path: Path):
+    """The task folders' committed summary files, read from the real repository."""
+    client = make_client(BACKEND.parents[1], results_dir=tmp_path / "results", configs_dir=tmp_path / "configs")
+    runs = {r["id"]: r["score"] for r in client.get("/api/runs").json()}
+    expected = {
+        "plcc-baseline": 0.415, "plcc-rag": 0.525, "plcc-long_context": 0.492, "plcc-agent": 0.513,
+        "bl-baseline": 0.604859, "bl-rag": 0.651043, "bl-long_context": 0.6136, "bl-agent": 0.615779,
+        "cmg-baseline": 0.118556,
+        "ci-team-baseline": 4 / 21, "ci-team-rag": 6 / 21, "ci-team-long-context": 0.0, "ci-team-agent": 4 / 21,
+    }
+    assert {k: runs.get(k) for k in expected} == pytest.approx(expected, abs=1e-6)
+    for task in ("project_level_code_completion", "bug_localization", "ci_builds_repair"):
+        rows = client.get("/api/compare", params={"task": task}).json()["rows"]
+        assert [r["approach"] for r in rows] == ["baseline", "rag", "long_context", "agent"], task
+
