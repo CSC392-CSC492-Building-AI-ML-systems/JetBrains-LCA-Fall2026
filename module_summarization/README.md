@@ -30,11 +30,11 @@ All four methods generated documentation for the same **216 tasks from 43 reposi
 
 ## Setup
 
-Run commands from `module_summarization/`. Reading the saved reports and scored predictions requires no credentials or GPU. For offline retrieval, tests, or API generation, use Python 3.10+ and the lightweight pipeline dependencies.
+Run commands from `module_summarization/`. Reading the saved reports and scored predictions requires no credentials or GPU. For offline retrieval, tests, or API generation, use Python 3.10 to 3.13 (the pinned `pyarrow` has no package for 3.14) and the lightweight pipeline dependencies.
 
 ```bash
 cd module_summarization
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r rag_pipeline/rag_requirements.txt
 ```
