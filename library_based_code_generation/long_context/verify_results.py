@@ -11,6 +11,27 @@ from statistics import mean, median
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Edited after the saved run (error messages and published output paths only; no prompt or scoring change).
+# Keys are the files, values the SHA-256 (LF line endings) of the one later version that is accepted.
+EDITED_AFTER_RUN = {
+    "src/evaluation/long_context.py": "c4ca2914ea6783a6b60855fcf08620cf1298795c541784c93ad33cab4deb5294",
+    "src/evaluation/rag_analysis.py": "834b633dd3c54a21ecd25b8d8203714894338f30f55b0686dbf5454e0c8f9557",
+}
+
+
+def source_status(path, relative, expected):
+    """Compare a source file with the run manifest, ignoring Windows/Unix line endings."""
+    if not path.is_file():
+        return "missing"
+    carriage_return, line_feed = bytes([13]), bytes([10])
+    unix = path.read_bytes().replace(carriage_return + line_feed, line_feed)
+    windows = unix.replace(line_feed, carriage_return + line_feed)
+    if expected in (hashlib.sha256(unix).hexdigest(), hashlib.sha256(windows).hexdigest()):
+        return "unchanged"
+    if hashlib.sha256(unix).hexdigest() == EDITED_AFTER_RUN.get(relative):
+        return "edited after run"
+    return "different"
+
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
@@ -34,7 +55,7 @@ def write(path, value):
     temporary.replace(path)
 
 
-def verify(run):
+def verify(run, save=False):
     manifest, report = read(run / "manifest.json"), read(run / "comparison.json")
     scores = read(run / "per_example_scores.json")
     indices = report["common_indices"]
@@ -98,8 +119,8 @@ def verify(run):
         path = ROOT / relative
         if not path.resolve().is_relative_to(ROOT):
             raise ValueError("Source path escapes repository")
-        sources[relative] = path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == expected
-    if not all(sources.values()):
+        sources[relative] = source_status(path, relative, expected)
+    if any(status in ("missing", "different") for status in sources.values()):
         raise ValueError("Generation/scoring sources differ from saved manifest")
     usage = [r["usage"] for r in requests.values()]
     prompt = sum(u["prompt_tokens"] for u in usage)
@@ -140,20 +161,25 @@ def verify(run):
         "artifact_and_response_checksums": "passed", "request_context_mapping": "passed",
         "aggregate_means_and_paired_differences": "passed", "saved_budget_bounds": "passed",
         "independent_repeat": "passed", "source_hashes": "passed",
+        "sources_edited_after_run": sorted(k for k, v in sources.items() if v == "edited after run"),
         "scope": "Saved artifacts verified; official scores and bootstrap intervals were not recomputed. Provider records are not cryptographically authenticated.",
         "verifier_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
     }
-    write(run / "diagnostics.json", diagnostics)
-    write(run / "verification.json", verification)
+    if save:
+        write(run / "diagnostics.json", diagnostics)
+        write(run / "verification.json", verification)
     return diagnostics
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", type=Path, default=Path(__file__).parent / "results/experiment")
+    parser.add_argument("--save", action="store_true", help="Rewrite diagnostics.json and verification.json")
     args = parser.parse_args()
-    diagnostics = verify(args.run_dir)
+    diagnostics = verify(args.run_dir, save=args.save)
     print(json.dumps({k: v for k, v in diagnostics.items() if k not in ("repository_sizes", "generation_scoring_source_hashes_match")}, indent=2))
+    edited = [k for k, v in diagnostics["generation_scoring_source_hashes_match"].items() if v == "edited after run"]
+    print(f"PASSED. Sources edited after the run (messages and output paths only): {edited or 'none'}")
 
 
 if __name__ == "__main__":

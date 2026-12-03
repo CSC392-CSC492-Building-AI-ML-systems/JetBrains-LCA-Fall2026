@@ -62,11 +62,11 @@ compatible with the pinned baseline dependencies.
 cd library_based_code_generation
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-replication.txt 'httpx<0.28'
+python -m pip install -r requirements-replication.txt
 python -m unittest discover -s tests -v
 ```
 
-The test suite runs locally. Saved evaluations load the Hugging Face test
+The 24 tests run offline. Saved evaluations load the Hugging Face test
 dataset, so the first run may need network access or a local dataset file where
 the runner supports one. For fresh generation, set `OPENAI_API_KEY` or
 `TOGETHER_API_KEY` in your shell for the selected provider. Dense and hybrid
@@ -84,8 +84,15 @@ python -m src.evaluation.long_context --evaluate-only --run-dir long_context/res
 ```
 
 The [agentic README](agentic/README.md#rebuild-the-saved-reports) gives the
-commands for the paired report, planner error breakdown, and cross-experiment
-error tables. These commands use existing predictions and make no model calls.
+command for the paired report. These commands use existing predictions and make
+no model calls. They rewrite a few saved report files (line endings and source
+hashes, same scores) and add `evaluation_environment.json`; `git checkout -- .`
+restores the rewritten files. `verify_results.py` prints `PASSED` and rewrites
+its records only when given `--save`.
+
+The scripts that generated the error tables under
+[`error_evaluation/`](error_evaluation/REPORT.md) are not in this repository, so
+those tables can be read but not rebuilt.
 
 ## Reproducible baseline replication
 
