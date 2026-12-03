@@ -20,7 +20,14 @@ message generation we replicated the baseline; a dashboard shows saved results. 
 
 ### How to test it without a GPU or API key
 
-Follow the linked setup section; each uses its own virtual environment and Python 3.11.
+Clone first. On Windows add `-c core.longpaths=true`, because some saved result files have long paths and a plain clone can fail
+with "Filename too long":
+
+```bash
+git clone -c core.longpaths=true https://github.com/CSC392-CSC492-Building-AI-ML-systems/JetBrains-LCA-Fall2026.git
+```
+
+Then follow the linked setup section; each uses its own virtual environment and Python 3.11.
 
 | folder | what you can run | setup |
 |---|---|---|
