@@ -152,13 +152,13 @@ and we provide the exact commands for each of them as well as `.yaml` configs ex
     poetry run python run_baseline.py +data_src=hf data_src.hub_name=JetBrains-Research/lca-commit-message-generation data_src.configs="[default]" +preprocessor=simple preprocessor.include_path=true +backbone=hf backbone.model_name=codellama/CodeLlama-7b-Instruct-hf backbone.is_encoder_decoder=false backbone.device=cuda ++backbone.model_kwargs.attn_implementation=flash_attention_2 +backbone/prompt=detailed backbone.generation.max_new_tokens=512 backbone.seed=2687987020 logger.name=codellama7b_detailed
     ```
 * [CodeLlama-13b (instruct)](https://huggingface.co/codellama/CodeLlama-13b-Instruct-hf)
-  * Config: [`codellama_13b.yaml`](configs/examples/codellama_13b.yaml)
+  * Config: [`codellama13b.yaml`](configs/examples/codellama13b.yaml)
   * Command:
     ```
     poetry run python run_baseline.py +data_src=hf data_src.hub_name=JetBrains-Research/lca-commit-message-generation data_src.configs="[default]" +preprocessor=simple preprocessor.include_path=true +backbone=hf backbone.model_name=codellama/CodeLlama-13b-Instruct-hf backbone.is_encoder_decoder=false backbone.device=cuda ++backbone.model_kwargs.attn_implementation=flash_attention_2 +backbone/prompt=detailed backbone.generation.max_new_tokens=512 backbone.seed=2687987020 logger.name=codellama13b_detailed
     ```
 * [CodeLlama-34b (instruct)](https://huggingface.co/codellama/CodeLlama-34b-Instruct-hf)
-  * Config: [`codellama_34b.yaml`](configs/examples/codellama_34b.yaml)
+  * Config: [`codellama34b.yaml`](configs/examples/codellama34b.yaml)
   * Command:
     ```
     poetry run python run_baseline.py +data_src=hf data_src.hub_name=JetBrains-Research/lca-commit-message-generation data_src.configs="[default]" +preprocessor=simple preprocessor.include_path=true +backbone=hf backbone.model_name=codellama/CodeLlama-34b-Instruct-hf backbone.is_encoder_decoder=false backbone.device=cuda ++backbone.model_kwargs.attn_implementation=flash_attention_2 +backbone/prompt=detailed backbone.generation.max_new_tokens=512 backbone.seed=2687987020 logger.name=codellama34b_detailed

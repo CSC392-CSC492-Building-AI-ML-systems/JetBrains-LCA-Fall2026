@@ -54,6 +54,7 @@ python -m unittest discover -s bug_localization/rag/tests           # 90 tests
 python -m unittest discover -s bug_localization/long_context/tests  # 19 tests
 python -m unittest discover -s bug_localization/agentic/tests       # 6 tests
 python -m bug_localization.long_context.smoke                       # offline end-to-end run with mocked responses
+python -m pip install pytest && python -m pytest bug_localization/tests   # 6 data-preprocessing tests
 ```
 
 The smoke run writes a comparison to `bug_localization/long_context/outputs/offline_smoke/comparison.md`.

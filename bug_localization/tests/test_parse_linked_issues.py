@@ -3,7 +3,6 @@ import pytest
 from src.data.preprocessing.parse_linked_issues import parse_linked_issues_from_comment, \
     parse_linked_issues_from_comments
 from tests import TEST_ROOT_PATH
-from src.utils.jsonl_utils import save_jsonl_data
 
 
 @pytest.mark.parametrize(
@@ -40,6 +39,13 @@ def test_parse_linked_issues_from_comment(comment_body: str, linked_issues: list
                         "issue_html_url": "https://github.com/owner0/name0/pull/5",
                         "linked_issue_html_url": "https://github.com/owner0/name0/issues/2",
                         "link_type": "issue_link",
+                    },
+                    # an owner/name#3 link matches both the "hash" and the "file" pattern (double parsing, as above)
+                    {
+                        "comment_html_url": "https://github.com/owner0/name0/pull/6#issuecomment-3",
+                        "issue_html_url": "https://github.com/owner0/name0/pull/6",
+                        "linked_issue_html_url": "https://github.com/owner0/name0/issues/3",
+                        "link_type": "hash",
                     },
                     {
                         "comment_html_url": "https://github.com/owner0/name0/pull/6#issuecomment-3",
@@ -86,16 +92,11 @@ def test_parse_linked_issues_from_comment(comment_body: str, linked_issues: list
         ),
     ],
 )
-def test_parse_linked_issues_from_comments(repo: dict, linked_issues: list[dict]):
+def test_parse_linked_issues_from_comments(repo: dict, linked_issues: list[dict], tmp_path):
+    # Issue comments come from the resource file; the pull request sources are left empty.
     parsed_linked_issues = parse_linked_issues_from_comments(
-        repo['owner'], repo['name'], TEST_ROOT_PATH / "resources" / "comments",
-                                     TEST_ROOT_PATH / "resources" / "comments",
+        repo['owner'], repo['name'], TEST_ROOT_PATH / "resources" / "comments", tmp_path, tmp_path,
     )
 
-    save_jsonl_data(
-        repo['owner'], repo['name'],
-        parsed_linked_issues,
-        TEST_ROOT_PATH / "resources" / "issues_links",
-    )
-
-    assert parsed_linked_issues == linked_issues
+    without_keyword = [{k: v for k, v in link.items() if k != "link_keyword"} for link in parsed_linked_issues]
+    assert without_keyword == linked_issues

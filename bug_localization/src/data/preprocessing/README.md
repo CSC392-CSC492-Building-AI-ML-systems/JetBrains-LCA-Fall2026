@@ -20,7 +20,7 @@ where
 * `link_type` -- type of issue linkage
 * `link_keyword` -- keyword which surround link (fix, close, resolve)
 * 
-Jsons are saved to `issues_links_path` defined in [config](../../../configs/data/server.yaml).
+Jsons are saved to `issues_links_path` defined in the data config (`configs/data/server.yaml`, which is not included in this repository).
 
 
 ### [filter_linked_issues.py](filter_linked_issues.py)
@@ -35,7 +35,7 @@ Gets all issues <-> linked issues links and leaves only:
 * issue text written in English
 
 in format jsonl `{repo_owner}__{repo_name}.jsonl`. 
-Jsons are saved to `issues_links_filtered_path` defined in [config](../../../configs/data/server.yaml).
+Jsons are saved to `issues_links_filtered_path` defined in the data config (`configs/data/server.yaml`, which is not included in this repository).
 
 ### [prepare_data_for_baseline.py](prepare_data_for_analysis.py)
 Collects all gathered data to jsonl/csv files splitted by language:
