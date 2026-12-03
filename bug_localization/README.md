@@ -42,7 +42,28 @@ All rows use the same `.py` non-test candidate filter, full-ranking evaluator, a
 
 ## 💾 Setup, Tests & Dataset
 
-Run from the **repository root** with Python 3.11:
+Run from the **repository root** with Python 3.11.
+
+**Check it without an API key (Linux or macOS):**
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r bug_localization/requirements-rag.txt
+python -m unittest discover -s bug_localization/rag/tests           # 90 tests
+python -m unittest discover -s bug_localization/long_context/tests  # 19 tests
+python -m unittest discover -s bug_localization/agentic/tests       # 6 tests
+python -m bug_localization.long_context.smoke                       # offline end-to-end run with mocked responses
+```
+
+The smoke run writes a comparison to `bug_localization/long_context/outputs/offline_smoke/comparison.md`.
+It checks the machinery; its scores are not benchmark scores. The table above comes from paid
+`gpt-4.1` runs whose per-example outputs are not committed (`outputs/` is gitignored), so reproducing
+it needs `OPENAI_API_KEY` and the commands in [long_context/README.md](long_context/README.md) and
+[agentic/README.md](agentic/README.md). The sub-folder READMEs use PowerShell paths: on Linux or macOS
+replace `.\.venv\Scripts\python.exe` with `python`.
+
+**Windows (PowerShell):**
 
 ```powershell
 py -3.11 -m venv .venv
