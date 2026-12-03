@@ -8,6 +8,19 @@ We evaluate multiple models in two settings:
 * Generating a program based on a plain instruction, without any repository-level information;
 * Generating a program based on the instruction and top-20 method and class names from the library according to BM-25 with instruction as a reference.
 
+## Experiment folders
+
+| Approach | Results and instructions |
+|---|---|
+| Plain instruction | [`plain/results/`](plain/results/) |
+| Official BM25 top 20 | [Results overview](bm25/RESULTS.md), [predictions](bm25/results/), [replication configs](bm25/configs/) |
+| RAG | [Instructions](rag/README.md), [predictions](rag/results/), [saved evaluation](rag/evaluation/REPORT.md) |
+| Long-context | [Instructions](long_context/README.md), [results overview](long_context/RESULTS.md), [run artifacts](long_context/results/) |
+| Agentic | [Instructions and matched comparison](agentic/README.md), [run artifacts](agentic/results/) |
+| Error analysis | [Cross-experiment report](error_evaluation/REPORT.md) |
+
+Run commands from `library_based_code_generation/`. Shared implementation and tests live in `src/` and `tests/`.
+
 # How-to
 
 ## 💾 Install dependencies
@@ -25,7 +38,7 @@ In order to evaluate models, run the [evaluation script](src/evaluation/evaluate
 * Otherwise, run: `python -m src.evaluation.evaluate`
 
 The script will generate code with the available models and compute the metrics (`ChrF` and `API Recall`).
-If the code for the specific model is already available in the `results` directory, the evaluation script will just compute the metrics.
+If saved code is available in the corresponding experiment folder, the evaluator reuses it to compute the metrics.
 
 ## Long-context comparison
 
@@ -42,7 +55,7 @@ signatures and documentation.
 ## RAG comparison
 
 To evaluate the existing completed RAG runs without generating code, run
-`python -m src.evaluation.rag_analysis`. See [saved RAG evaluation](RAG_EVALUATION.md)
+`python -m src.evaluation.rag_analysis`. See [saved RAG evaluation](rag/README.md)
 for paired confidence intervals, coverage checks, per-example metrics and reports.
 
 Run `python -m src.evaluation.compare` from this directory to compare the same
@@ -79,18 +92,18 @@ Set `OPENAI_API_KEY` for OpenAI models and `TOGETHER_API_KEY` for Together model
 Run a five-example smoke test:
 
 ```bash
-poetry run python baseline_replication.py --config replication_configs/config_bm25_smoke.yaml
+poetry run python baseline_replication.py --config bm25/configs/config_bm25_smoke.yaml
 ```
 
 Run the full test split with all six released models:
 
 ```bash
-poetry run python baseline_replication.py --config replication_configs/config_bm25_full.yaml
+poetry run python baseline_replication.py --config bm25/configs/config_bm25_full.yaml
 ```
 
-The smoke config writes under `results/bm25/gpt-3.5-turbo-0125/`. The full config writes per-model predictions, run metadata, and summaries under `results/bm25/`. New predictions are nested in each model folder, preserving the existing numbered `.py` files. Fresh predictions resume automatically; use `--restart` to regenerate them. Use `--evaluate-only` to score completed saved predictions without model API calls.
+The smoke config writes under `bm25/results/gpt-3.5-turbo-0125/`. The full config writes per-model predictions, run metadata, and summaries under `bm25/results/`. New predictions are nested in each model folder, preserving the existing numbered `.py` files. Fresh predictions resume automatically; use `--restart` to regenerate them. Use `--evaluate-only` to score completed saved predictions without model API calls.
 
-For pip installation, use `python -m pip install -r requirements-replication.txt`. The results table and existing baseline-score provenance are documented in [RESULTS.md](RESULTS.md). The original [evaluation workflow](src/evaluation/evaluate.py) remains available.
+For pip installation, use `python -m pip install -r requirements-replication.txt`. See the [BM25 results and provenance](bm25/RESULTS.md).
 
 
 ## ⚙️ Customize

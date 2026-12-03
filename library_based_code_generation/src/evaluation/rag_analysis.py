@@ -6,7 +6,7 @@ import csv
 import hashlib
 import json
 import random
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from statistics import mean
 
 DATASET = "JetBrains-Research/lca-library-based-code-generation"
@@ -17,13 +17,25 @@ ARMS = {
 }
 
 
+def prediction_directory(root, model_name):
+    """Locate a plain, official BM25, or RAG prediction run by its stable name."""
+    family, _, suffix = model_name.partition("/")
+    if family == "bm25":
+        return root / "bm25" / "results" / suffix
+    if family.startswith("rag_"):
+        return root / "rag" / "results" / model_name
+    return root / "plain" / "results" / model_name
+
+
 def portable_path(path):
     """Publish paths relative to LBCG; never expose an external directory."""
     normalized = str(path).replace("\\", "/")
     marker = "library_based_code_generation/"
     if marker in normalized:
         return normalized.split(marker, 1)[1]
-    if normalized.startswith(("src/", "results/", "external/", "rag_evaluation/")) and ".." not in normalized.split("/"):
+    if PureWindowsPath(normalized).drive and not Path(normalized).is_absolute():
+        return "external/" + PureWindowsPath(normalized).name
+    if normalized.startswith(("src/", "results/", "external/", "rag_evaluation/", "plain/", "bm25/", "rag/")) and ".." not in normalized.split("/"):
         return normalized
     candidate = Path(path)
     try:
@@ -218,8 +230,8 @@ def analyze(rows, arms, output, scorer, group_field=None, draws=10000, seed=42):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results-dir", type=Path, default=Path("results"))
-    parser.add_argument("--output-dir", type=Path, default=Path("rag_evaluation"))
+    parser.add_argument("--results-dir", type=Path, help="Optional root containing runs in the legacy shared layout")
+    parser.add_argument("--output-dir", type=Path, default=Path("rag/evaluation"))
     parser.add_argument("--dataset-file", type=Path, help="JSONL or saved HF Arrow test data")
     parser.add_argument("--revision", help="Dataset Hub revision; use the generation revision when known")
     parser.add_argument("--group-field", help="Dataset field identifying shared libraries/repositories for clustered bootstrap")
@@ -250,7 +262,8 @@ def main():
         return {"ChrF": float(chrf.score(code, row["clean_reference"], row["unique_apis"])),
                 "API_recall": float(recall.score(code, row["clean_reference"], row["unique_apis"]))}
 
-    arms = {label: args.results_dir / folder for label, folder in ARMS.items()}
+    arms = {label: args.results_dir / folder if args.results_dir else prediction_directory(Path("."), folder)
+            for label, folder in ARMS.items()}
     for label, folder in ARMS.items():
         inspect_arm(arms[label], len(rows), folder)
     report = analyze(rows, arms, args.output_dir, scorer, args.group_field, args.draws, args.seed)

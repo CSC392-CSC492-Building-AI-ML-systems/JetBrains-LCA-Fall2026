@@ -373,10 +373,10 @@ def main():
     if not args.dataset_file:
         audit_path = Path("long_context/audit/summary.json")
         if not audit_path.exists():
-            parser.error("Run retrieval_recall.py first to create the dataset audit")
+            parser.error("Run python -m long_context.retrieval_recall first to create the dataset audit")
         audited = json.loads(audit_path.read_text(encoding="utf-8"))
         if audited["dataset_sha256"] != dataset_sha or audited["dataset_revision"] != args.revision:
-            parser.error("Dataset differs from audit; run retrieval_recall.py with this revision first")
+            parser.error("Dataset differs from audit; run python -m long_context.retrieval_recall with this revision")
         if not audited.get("repository_identity_consistent"):
             parser.error("Repository grouping identity has not been validated")
     rows = rows[:args.limit] if args.limit else rows

@@ -1,6 +1,6 @@
 import unittest
 
-from retrieval_recall import coverage, summarize, repository_identity_consistent
+from long_context.retrieval_recall import coverage, summarize, repository_identity_consistent
 
 
 class RetrievalAuditTests(unittest.TestCase):
