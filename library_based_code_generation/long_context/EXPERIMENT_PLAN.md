@@ -6,7 +6,7 @@ prototype has been replaced by the seven-configuration runner described below.
 
 ## Unpaid feasibility gate
 
-Run `python retrieval_recall.py` from LBCG's directory. It pins the resolved test
+Run `python -m long_context.retrieval_recall` from LBCG's directory. It pins the resolved test
 revision, hashes the full data, reproduces official BM25 query/index tokenization
 and reverse-argsort tie handling, and records per-task distinct reference coverage
 in the full corpus and top-20. It also reports full-list token sizes and candidate
