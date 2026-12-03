@@ -1,0 +1,185 @@
+Duration Module
+===============
+
+Overview
+--------
+This module provides tools for estimation and inference of survival and cumulative incidence functions, primarily for right-censored data. It includes implementations of the Kaplan-Meier estimator for survival functions and cumulative incidence functions for competing risks, with support for frequency weights and covariate adjustment to handle dependent censoring.
+
+Functions
+---------
+
+_calc_survfunc_right(time, status, weights=None, entry=None, compress=True, retall=True)
+    Calculate the survival function and its standard error for a single group with right-censored data.
+
+    Parameters
+    ----------
+    time : array_like
+        Event or censoring times.
+    status : array_like
+        Event indicators (1 if event occurred, 0 if censored).
+    weights : array_like, optional
+        Frequency weights for observations.
+    entry : array_like, optional
+        Entry times for left truncation.
+    compress : bool, optional
+        Whether to compress output to event times only.
+    retall : bool, optional
+        Whether to return all intermediate results.
+
+    Returns
+    -------
+    Depending on `retall`, returns survival probabilities, standard errors, unique times, risk set sizes, and event counts.
+
+_calc_incidence_right(time, status, weights=None)
+    Calculate the cumulative incidence function and its standard error for competing risks with right-censored data.
+
+    Parameters
+    ----------
+    time : array_like
+        Event or censoring times.
+    status : array_like
+        Event type indicators (0 for censored, 1, 2, ... for different causes).
+    weights : array_like, optional
+        Frequency weights for observations.
+
+    Returns
+    -------
+    Cumulative incidence estimates, standard errors (if available), and unique event times.
+
+_checkargs(time, status, entry, freq_weights, exog)
+    Internal utility function to validate input arguments for time, status, entry times, frequency weights, and covariates.
+
+Classes
+-------
+
+CumIncidenceRight
+-----------------
+Estimation and inference for cumulative incidence functions in the presence of competing risks and right censoring.
+
+Parameters
+----------
+time : array_like
+    Times of events or censoring.
+status : array_like
+    Event type indicators (0 for censored, positive integers for causes).
+title : str, optional
+    Title for plots and summaries.
+freq_weights : array_like, optional
+    Frequency weights for observations.
+exog : array_like, optional
+    Covariates used to adjust for dependent censoring.
+bw_factor : float, optional
+    Bandwidth multiplier for kernel-based estimation when `exog` is provided.
+dimred : bool, optional
+    Whether to reduce dimensionality of `exog` using proportional hazards models.
+
+Attributes
+----------
+times : array_like
+    Distinct times at which cumulative incidence rates are estimated.
+cinc : list of arrays
+    Estimated cumulative incidence functions for each cause.
+cinc_se : list of arrays or None
+    Standard errors of cumulative incidence estimates; None if weights or `exog` are used.
+
+Notes
+-----
+When covariates (`exog`) are provided, kernel-based methods are used to adjust for dependent censoring, following the approach of Zeng (2004).
+
+SurvfuncRight
+-------------
+Estimation and inference for survival functions with right-censored data.
+
+Parameters
+----------
+time : array_like
+    Event or censoring times.
+status : array_like
+    Event indicators (1 for event, 0 for censoring).
+entry : array_like, optional
+    Entry times for left truncation.
+title : str, optional
+    Title for plots and summaries.
+freq_weights : array_like, optional
+    Frequency weights for observations.
+exog : array_like, optional
+    Covariates used to adjust for dependent censoring.
+bw_factor : float, optional
+    Bandwidth multiplier for kernel-based estimation when `exog` is provided.
+
+Attributes
+----------
+surv_prob : array_like
+    Estimated survival probabilities at each event time.
+surv_prob_se : array_like or None
+    Standard errors of survival probabilities; None if `exog` is provided.
+surv_times : array_like
+    Times at which survival probabilities are estimated.
+n_risk : array_like or None
+    Number of subjects at risk just before each event time; None if `exog` is provided.
+n_events : array_like or None
+    Number of events at each event time; None if `exog` is provided.
+title : str
+    Title for plots and summaries.
+
+Methods
+-------
+plot(ax=None)
+    Plot the estimated survival function.
+
+quantile(p)
+    Estimate the quantile corresponding to survival probability `p`.
+
+quantile_ci(p, alpha=0.05, method='cloglog')
+    Compute confidence intervals for survival quantiles using various transformation methods.
+
+summary()
+    Return a pandas DataFrame summarizing survival probabilities, standard errors, number at risk, and number of events at each time.
+
+simultaneous_cb(alpha=0.05, method="hw", transform="log")
+    Compute simultaneous confidence bands for the survival function using the Hall-Wellner method.
+
+Notes
+-----
+- The Kaplan-Meier estimator is used when no covariates are provided.
+- When covariates are provided, kernel smoothing methods adjust for dependent censoring as described by Zeng (2004).
+- Left truncation is supported via the `entry` parameter.
+- Frequency weights can be used to account for repeated observations or sampling weights.
+
+References
+----------
+- Zeng, D. (2004). Estimating marginal survival function by adjusting for dependent censoring using many covariates. Annals of Statistics, 32(4). https://arxiv.org/pdf/math/0409180.pdf
+- Dinse, G. E., & Larson, M. G. (1986). A note on semi-Markov models for partially censored data. Biometrika, 73, 379-386.
+- Marubini, E., & Valsecchi, M. G. (1995). Analysing Survival Data from Clinical Trials and Observational Studies. John Wiley & Sons.
+- Stata stcompet procedure: http://www.stata-journal.com/sjpdf.html?articlenum=st0059
+- SAS Lifetest documentation on confidence intervals: http://support.sas.com/documentation/cdl/en/statug/68162/HTML/default/viewer.htm#statug_lifetest_details03.htm
+
+Usage Examples
+--------------
+Estimating a survival function:
+
+```python
+from duration import SurvfuncRight
+sf = SurvfuncRight(time, status)
+print(sf.summary())
+sf.plot()
+```
+
+Estimating cumulative incidence functions:
+
+```python
+from duration import CumIncidenceRight
+ci = CumIncidenceRight(time, status)
+for k, cinc_k in enumerate(ci.cinc, start=1):
+    print(f"Cumulative incidence for cause {k}:")
+    print(cinc_k)
+```
+
+Adjusting for dependent censoring with covariates:
+
+```python
+ci = CumIncidenceRight(time, status, exog=covariates)
+sf = SurvfuncRight(time, status, exog=covariates)
+```
+
+This module is designed for survival analysis tasks involving right-censored data, with extensions for competing risks and dependent censoring adjustments.
