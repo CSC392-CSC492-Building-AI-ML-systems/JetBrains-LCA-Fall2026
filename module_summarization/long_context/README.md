@@ -1,6 +1,8 @@
 # Module summarization with 8K direct context
 
-See the [standalone results report](RESULTS.md) for scores, usage, and findings.
+## Final results
+
+8K direct context scored **72.15 CompScore / 100** on all **216 tasks**, the highest of the four methods. It gained 2.32 points over the 2K prefix baseline (95% repository-bootstrap interval +0.93 to +4.28). Generation cost $0.71 and summed API request time was 30.1 minutes. [Run report](RESULTS.md) · [Per-task scores](results/long-context-8k-full-ff1b80725edebf82/compscore_results.json) · [Four-way comparison](../docs/RAG_FOUR_WAY_COMPARISON.md)
 
 The [evaluation protocol](../docs/RAG_EVALUATION_PROTOCOL.md) defines the comparison. This arm uses the first 8,000 GPT‑2 code tokens from each task's supplied context. It reuses the 2K prefix pipeline, documentation prompt, decoding settings, and 2,000-token output allowance. The full config pins the archived 216 task IDs in the same order and checks the dataset and tokenizer fingerprints before running.
 
@@ -8,7 +10,7 @@ The [full run config](full.json) requests the pinned model for all 216 tasks. Th
 
 ## Offline preparation
 
-Run from `module_summarization/` with the shared [pipeline dependencies](../rag_pipeline/rag_requirements.txt) installed. Set `RAG_DATA` to the original Arrow dataset, `RAG_TOKENIZER` to its pinned GPT‑2 tokenizer JSON, and `RAG_WORK_DIR` to a local working directory. Use a persistent working directory when generating so the runner can reuse verified outputs after an interruption.
+Start with the [shared setup](../README.md#setup) and run from `module_summarization/`. Set `RAG_DATA` to the original Arrow dataset, `RAG_TOKENIZER` to its pinned GPT‑2 tokenizer JSON, and `RAG_WORK_DIR` to a local working directory. Use a persistent working directory when generating so the runner can reuse verified outputs after an interruption.
 
 ```sh
 python -m rag_pipeline.rag_replication --mode retrieve \
@@ -48,6 +50,6 @@ python -m rag_pipeline.rag_compscore --run-dir "$RAG_RUN_DIR" --dataset "$RAG_DA
   --judge-tokenizer-revision f5db02db724555f92da89c216ac04704f23d4590
 ```
 
-On the GPU, run the second command with `--execute` using the same dataset and full run directory. Keep the original 6,000-token judge context. Once the result is complete, archive the full run directory under `long_context/results/` for the dashboard. The archived smoke run is under [smoke/](smoke/). Compare 8K prefix with the saved 2K prefix to measure the effect of the larger input and with 2K BM25 to compare the two strategies.
+On the GPU, run the second command with `--execute` using the same dataset and full run directory. Keep the original 6,000-token judge context. The [saved 8K run](results/long-context-8k-full-ff1b80725edebf82/) contains the full outputs used by the dashboard. The [four-way comparison](../docs/RAG_FOUR_WAY_COMPARISON.md) compares the 8K prefix with the saved 2K prefix and BM25 runs.
 
-See the [GPU setup guide](../docs/RAG_GPU_GUIDE.md) and [saved scoring environment](../benchmark_results/paired-full-gpt41-mini-15055eac3076fca7/compscore_environment.json) for the tested judge stack.
+See the [GPU setup guide](../docs/RAG_GPU_GUIDE.md) and [saved scoring environment](results/long-context-8k-full-ff1b80725edebf82/compscore_environment.json) for the tested judge stack.

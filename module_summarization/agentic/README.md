@@ -1,6 +1,8 @@
 # Module summarization with agentic code search
 
-See the [standalone results report](RESULTS.md) for scores, usage, and findings.
+## Final results
+
+Agentic code search completed all **216 tasks** and scored **69.36 CompScore / 100**. It was 0.47 points below the 2K prefix baseline (95% repository-bootstrap interval −2.15 to +1.24) and 2.79 points below 8K direct context. Generation cost $1.38 and summed API request time was 44.7 minutes, including tool selection and final writing. The agent averaged 4.79 tool calls per task, returned no code on five tasks, and hit the final output cap on one task. [Per-task scores](results/agentic-8k-full-fbc31a6c0d568440/compscore_results.json) · [Four-way comparison](../docs/RAG_FOUR_WAY_COMPARISON.md) · [Failure report](../docs/MODULE_SUMMARIZATION_FAILURE_REPORT.md)
 
 This arm uses the same 216 tasks, GPT‑4.1 mini snapshot, supplied source, documentation prompt, output cap, and judge specified in the [evaluation protocol](../docs/RAG_EVALUATION_PROTOCOL.md). It starts with the intent and filename, then chooses which parts of the supplied code to inspect. Reference documentation is read by the evaluator.
 
@@ -13,7 +15,7 @@ This arm uses the same 216 tasks, GPT‑4.1 mini snapshot, supplied source, docu
 
 ## Run and resume
 
-From `module_summarization/`, install the shared [pipeline dependencies](../rag_pipeline/rag_requirements.txt). Use the archived Arrow dataset and pinned GPT‑2 tokenizer. Set `RAG_DATA`, `RAG_TOKENIZER`, `RAG_ENV_FILE`, and `RAG_LEDGER` to their local paths. Use the same ledger as the previous experiments and a persistent `RAG_WORK_DIR` outside the checkout.
+Start with the [shared setup](../README.md#setup) and run from `module_summarization/`. Use the archived Arrow dataset and pinned GPT‑2 tokenizer. Set `RAG_DATA`, `RAG_TOKENIZER`, `RAG_ENV_FILE`, and `RAG_LEDGER` to their local paths. Use the same ledger as the previous experiments and a persistent `RAG_WORK_DIR` outside the checkout.
 
 ```sh
 python -m unittest discover -s agentic/tests -v
@@ -32,6 +34,6 @@ Offline validation searched task 159, whose supplied code contains 23,189,964 ch
 
 ## Evaluate and compare
 
-Use [the long-context scoring commands](../long_context/README.md#analyze-and-score) with the agent run directory. The same CompScore judge and 6K judge context apply. Publish the completed full run under `agentic/results/` for the dashboard. The agent and 8K direct arms together require 864 judge evaluations.
+Use [the long-context scoring commands](../long_context/README.md#analyze-and-score) with the agent run directory. The same CompScore judge and 6K judge context apply. The [saved agent run](results/agentic-8k-full-fbc31a6c0d568440/) contains the predictions, tool evidence, and scores used by the dashboard. Rescoring the agent arm takes 432 judge evaluations, two per prediction.
 
-Report CompScore and paired uncertainty alongside actual API tokens, cost, latency, tool-call counts, and failure cases. The primary comparison measures the entire agent workflow against 8K direct context with the same maximum code allowance. Record development IDs in the full manifest before generation. The initial list covers the 12 tasks reviewed during design. If more tasks inform tuning, add them before freezing the full run and report a paired sensitivity analysis that excludes those IDs from every arm.
+The primary comparison evaluates the complete agent workflow against 8K direct context under the same maximum code allowance. The comparison also reports a sensitivity check on the 204 tasks outside the 12 used for agent development. [Development artifacts](development/README.md) · [Sensitivity analysis](../docs/RAG_FOUR_WAY_COMPARISON.md#sensitivity-to-development-tasks)
